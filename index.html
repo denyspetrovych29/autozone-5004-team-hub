@@ -258,6 +258,26 @@ function eomWins(u) { return (S.eom.history||[]).filter(h => h.userId === u.id).
 
 
 
+
+// ---------- automatic updates ----------
+const APP_VERSION = '2026.12.20-5';
+async function checkForUpdate() {
+  try {
+    const r = await fetch('/api/version', {cache: 'no-store'});
+    const j = await r.json();
+    if (!j.version || j.version === APP_VERSION) return;
+    // New version is live — reload when it's safe (not typing, no form open).
+    const typing = document.activeElement &&
+      ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName);
+    if (typing || $('modalRoot').innerHTML) return;  // retry next minute
+    location.reload();
+  } catch {}
+}
+setInterval(checkForUpdate, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) checkForUpdate();
+});
+
 // ---------- loading screen ----------
 const LOADER_MSGS = ['Checking the battery…','Topping off the oil…','Swapping the wipers…','Testing the bulbs…','Warming up the engine…'];
 let loaderMsgIdx = 0, loaderDone = false;
