@@ -455,7 +455,7 @@ document.addEventListener('touchend', e => {
   lastPinTap = now;
 });
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.21-1';
+const APP_VERSION = '2026.12.21-2';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -1008,7 +1008,8 @@ function zoomMap(img) {
 function viewMap() {
   const byAisle = {};
   S.planograms.forEach(p => { const k = p.aisle ? 'Aisle ' + p.aisle : 'No aisle set'; (byAisle[k] = byAisle[k] || []).push(p); });
-  const keys = Object.keys(byAisle).sort();
+  const keys = Object.keys(byAisle).filter(k => k !== 'No aisle set').sort();
+  const noAisle = (byAisle['No aisle set'] || []).length;
   return `${backBtn}<h2 style="font-size:21px">🗺️ Store map</h2>
   <div class="card" style="padding:8px">
     <div class="zoomable" style="overflow:auto;border-radius:12px;-webkit-overflow-scrolling:touch">
@@ -1021,10 +1022,11 @@ function viewMap() {
     </div>
     <div class="muted small" style="padding:8px 4px 2px">Search a planogram and tap 📍 Show on map — its pin appears here. Tap the map to zoom.</div>
   </div>
+  ${noAisle ? `<div class="card muted small">🗂️ ${noAisle} planograms in the app — search one in the Planograms tab, then tap 📍 Show on map to see its pin here.</div>` : ''}
   ${keys.length ? keys.map(k => `<div class="card"><h3>📍 ${esc(k)}</h3>
     ${byAisle[k].map(p => `<div class="check"><div class="sp"><b>${esc(p.title)}</b>
       <div class="muted small">${[p.bay && 'Bay ' + p.bay, p.side, p.location, p.category].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')}
-  </div>`).join('') : `<div class="card empty"><span class="ic">🗂️</span>No planograms yet — once managers add them with aisle &amp; bay, they'll show up here by aisle.</div>`}`;
+  </div>`).join('') : ''}`;
 }
 
 // ---------- forms (modal sheets) ----------
