@@ -360,7 +360,7 @@ const ES = {
   'Ends (optional)':'Termina (opcional)','Start challenge':'Iniciar desafío',
   'e.g. 10 battery WITTs this week':'ej. 10 WITT de batería esta semana',
   'How does the team win it?':'¿Cómo lo gana el equipo?',
-  '🔔 Notifications':'🔔 Notificaciones','Turn on':'Activar','Turn off':'Desactivar',
+  '🔔 Notifications':'🔔 Notificaciones','Turn on':'Activar','Turn off':'Desactivar','Send test':'Enviar prueba',
   'On — news & reminders pop up on this phone':'Activadas — noticias y recordatorios aparecen en este teléfono',
   'Get a pop-up when managers post news or reminders':'Recibe un aviso cuando los gerentes publiquen noticias o recordatorios',
   'Blocked in phone settings — allow notifications for this app to turn them on':'Bloqueadas en los ajustes del teléfono — permite notificaciones para esta app',
@@ -424,7 +424,7 @@ function setLang(l) {
 }
 
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.20-10';
+const APP_VERSION = '2026.12.20-11';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -506,6 +506,12 @@ async function disablePush() {
     toast('🔕 Notifications off');
   } catch (e) { toast('⚠️ ' + e.message); }
 }
+async function testPush() {
+  try {
+    const r = await api('/api/push/test');
+    toast(r.devices ? '🔔 Test sent — check your notifications!' : '⚠️ No device subscribed yet — turn notifications on first');
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
 function pushCardHtml() {
   const desc = {
     on: 'On — news & reminders pop up on this phone',
@@ -516,7 +522,8 @@ function pushCardHtml() {
     unknown: 'Get a pop-up when managers post news or reminders',
   }[pushState];
   const btn = pushState === 'on'
-    ? `<button class="btn grey small-btn" onclick="disablePush()">Turn off</button>`
+    ? `<button class="btn small-btn" onclick="testPush()">Send test</button>
+       <button class="btn grey small-btn" onclick="disablePush()">Turn off</button>`
     : (pushState === 'off' || pushState === 'unknown')
       ? `<button class="btn small-btn" onclick="enablePush()">Turn on</button>` : '';
   return `<div class="card"><div class="row"><div class="sp"><b>🔔 Notifications</b>

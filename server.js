@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.20-10';
+const APP_VERSION = '2026.12.20-11';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -338,6 +338,12 @@ async function api(req, res, url) {
     case '/api/push/unsubscribe': {
       state.pushSubs = (state.pushSubs || []).filter(s => s.endpoint !== b.endpoint);
       return done();
+    }
+    case '/api/push/test': {
+      const mine = (state.pushSubs || []).filter(s => s.userId === me.id);
+      mine.forEach(s => sendPush(s, '🔔 Test notification',
+        'It works! News & reminders will pop up like this. — Store 5004 Team Hub'));
+      return send(res, 200, { ok: true, devices: mine.length });
     }
     // ----- planograms (managers edit, everyone searches) -----
     case '/api/planogram/save': {
