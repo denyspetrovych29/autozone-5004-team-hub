@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.20-9';
+const APP_VERSION = '2026.12.20-10';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -195,15 +195,14 @@ function notifyAll(exceptUserId, title, body) {
 
 // ---------- 🆕 system news: every app update, newest first ----------
 // Add an entry here with each release; it shows in the News tab automatically.
+// RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
   { version: '2026.12.20-9', date: 'Dec 20, 2026', title: '🆕 System news',
     body: 'This feed! Every app update now shows up here so the whole team can see what changed.' },
   { version: '2026.12.20-8', date: 'Dec 20, 2026', title: '🔔 Phone notifications',
     body: 'Turn on notifications in the More tab and new weekly news + daily reminders pop up on your phone. On iPhone, open the installed app first.' },
-  { version: '2026.12.20-7', date: 'Dec 20, 2026', title: '🌐 English / Español + English dates',
-    body: 'Switch language in the More tab. Dates are always in English for everyone, no matter the phone language.' },
-  { version: '2026.12.20-6', date: 'Dec 20, 2026', title: '👕 Shirts, not polos',
-    body: 'Red shirt = team member, grey shirt = manager. Renamed everywhere.' },
+  { version: '2026.12.20-7', date: 'Dec 20, 2026', title: '🌐 English / Español',
+    body: 'Switch the app language in the More tab — English or Español, remembered on your phone.' },
   { version: '2026.12.20-5', date: 'Dec 20, 2026', title: '🔄 Automatic updates',
     body: 'The app updates itself within a minute of a new version — no refreshing or reinstalling, ever.' },
   { version: '2026.12.20-4', date: 'Dec 20, 2026', title: '🔋 Car-parts loading screen',
