@@ -444,7 +444,7 @@ function zoomPinMap(el) {
 // double-tap on pin map zooms the map (single tap still drops the pin)
 document.addEventListener('touchend', e => {
   const map = e.target.closest && e.target.closest('.zoomable');
-  if (!map || !map.querySelector('#pinDot')) return;
+  if (!map || !map.querySelector('#pinDots')) return;
   const now = Date.now();
   if (now - lastPinTap < 350) {
     const inner = map.firstElementChild;
@@ -455,7 +455,7 @@ document.addEventListener('touchend', e => {
   lastPinTap = now;
 });
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.21-3';
+const APP_VERSION = '2026.12.21-4';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -774,7 +774,7 @@ function viewPlanos() {
   const q = planoQuery.toLowerCase();
   const list = S.planograms.filter(p =>
     (planoCat === 'All' || p.category === planoCat) &&
-    (!q || [p.title, p.category, p.aisle, p.bay, p.location, p.notes, p.items].join(' ').toLowerCase().includes(q)));
+    (!q || [p.title, p.category, p.aisle, planoAisles(p).join(' '), p.bay, p.location, p.notes, p.items].join(' ').toLowerCase().includes(q)));
   return `
   <div class="row"><h2 class="sp" style="font-size:21px">🗂️ Planograms</h2>
     ${isMgr() ? `<button class="btn small-btn" onclick="planoForm()">+ Add planogram</button>` : ''}</div>
@@ -792,12 +792,12 @@ function planoListHtml(list) {
   return list.map(p => `<div class="card">
     ${p.image ? `<img class="plano-img" src="${p.image}" alt="">` : ''}
     <div class="row"><h3 class="sp">${esc(p.title)}</h3><span class="badge greyb">${esc(p.category)}</span></div>
-    <div class="loc">📍 ${[p.aisle && 'Aisle ' + p.aisle, p.bay && 'Bay ' + p.bay, p.side, p.location].filter(Boolean).map(esc).join(' · ') || 'Location not set yet'}</div>
+    <div class="loc">📍 ${[planoAisles(p).length && 'Aisle' + (planoAisles(p).length > 1 ? 's ' : ' ') + planoAisles(p).join(', '), p.bay && 'Bay ' + p.bay, p.side, p.location].filter(Boolean).map(esc).join(' · ') || 'Location not set yet'}</div>
     ${p.items ? `<div style="white-space:pre-wrap;margin-top:6px">🧾 ${esc(p.items)}</div>` : ''}
     ${p.notes ? `<div style="white-space:pre-wrap;margin-top:6px">${esc(p.notes)}</div>` : ''}
     <div class="muted small" style="margin-top:8px">Updated by ${esc(p.updatedBy || p.createdBy || '')} · ${fmtDate(p.updatedAt || p.createdAt)}</div>
     <div class="row" style="margin-top:10px">
-      ${p.x != null ? `<button class="btn small-btn" onclick="showOnMap('${p.id}')">📍 Show on map</button>` : ''}
+      ${planoPins(p).length ? `<button class="btn small-btn" onclick="showOnMap('${p.id}')">📍 Show on map (${planoPins(p).length})</button>` : ''}
     ${isMgr() ? `
       <button class="btn grey small-btn" onclick="planoForm('${p.id}')">⚙️ Adjust settings</button>
       <button class="btn grey small-btn" onclick="if(confirm('Remove this planogram?'))act('/api/planogram/delete',{id:'${p.id}'},'Planogram removed')">🗑️ Remove</button>` : ''}</div>
@@ -807,7 +807,7 @@ function refreshPlanoList() {
   const q = planoQuery.toLowerCase();
   const list = S.planograms.filter(p =>
     (planoCat === 'All' || p.category === planoCat) &&
-    (!q || [p.title, p.category, p.aisle, p.bay, p.location, p.notes, p.items].join(' ').toLowerCase().includes(q)));
+    (!q || [p.title, p.category, p.aisle, planoAisles(p).join(' '), p.bay, p.location, p.notes, p.items].join(' ').toLowerCase().includes(q)));
   $('planoList').innerHTML = planoListHtml(list);
 }
 
@@ -992,15 +992,38 @@ function showPin(idv) {
     ${p.image ? `<img class="plano-img" src="${p.image}">` : ''}
     <button class="btn grey" style="width:100%;margin-top:10px" onclick="closeSheet()">Close</button>`);
 }
-let pendingPin = null;
+let pendingPins = [];
+function planoAisles(p) {
+  const list = [...new Set(planoPins(p).map(pin => pin.aisle).filter(Boolean))];
+  if (p.aisle && !list.includes(p.aisle)) list.unshift(p.aisle);
+  return list;
+}
+function planoPins(p) {
+  if (Array.isArray(p?.pins) && p.pins.length) return p.pins;
+  return (p && p.x != null && p.y != null) ? [{ x: p.x, y: p.y, aisle: p.aisle || '' }] : [];
+}
 function pickPin(ev) {
   const r = ev.currentTarget.getBoundingClientRect();
-  pendingPin = { x: Math.round((ev.clientX - r.left) / r.width * 1000) / 10,
-                 y: Math.round((ev.clientY - r.top) / r.height * 1000) / 10 };
-  const dot = $('pinDot');
-  dot.style.left = pendingPin.x + '%'; dot.style.top = pendingPin.y + '%';
-  dot.style.display = 'block';
-  $('pinHint').textContent = '📍 Pin dropped! Tap again to move it.';
+  pendingPins.push({ x: Math.round((ev.clientX - r.left) / r.width * 1000) / 10,
+                     y: Math.round((ev.clientY - r.top) / r.height * 1000) / 10, aisle: '' });
+  renderPinEditor();
+}
+function removePin(i) { pendingPins.splice(i, 1); renderPinEditor(); }
+function renderPinEditor() {
+  const wrap = $('pinDots'); if (!wrap) return;
+  wrap.innerHTML = pendingPins.map((pin, i) =>
+    `<div class="map-dot" style="left:${pin.x}%;top:${pin.y}%"></div>`).join('');
+  $('pinList').innerHTML = pendingPins.length ? pendingPins.map((pin, i) => `
+    <div class="row" style="margin-bottom:8px">
+      <b>📍 Pin ${i + 1}</b>
+      <input type="text" placeholder="Aisle" value="${esc(pin.aisle || '')}" style="flex:1"
+             oninput="pendingPins[${i}].aisle=this.value">
+      <button class="btn grey small-btn" onclick="removePin(${i})">✕ Remove</button>
+    </div>`).join('')
+    : '<div class="muted small" style="margin-bottom:8px">No pins yet — tap the map to add one.</div>';
+  $('pinHint').textContent = pendingPins.length
+    ? `📍 ${pendingPins.length} pin${pendingPins.length === 1 ? '' : 's'} — tap the map to add another, set each aisle below.`
+    : 'Tap the map where this planogram lives to drop a pin. Tap again for more pins.';
 }
 function zoomMap(img) {
   img.style.width = img.style.width === '220%' ? '100%' : '220%';
@@ -1015,9 +1038,10 @@ function viewMap() {
     <div class="zoomable" style="overflow:auto;border-radius:12px;-webkit-overflow-scrolling:touch">
       <div id="storeMapWrap" style="position:relative;width:100%;transition:width .2s" onclick="zoomMap(this)">
         <img src="/store-map.png" alt="Store 5004 map" style="width:100%;display:block">
-        ${S.planograms.filter(p => p.id === highlightPin && p.x != null && p.y != null).map(p =>
-          `<button class="map-pin" style="left:${p.x}%;top:${p.y}%;font-size:40px" title="${esc(p.title)}"
-             onclick="event.stopPropagation();showPin('${p.id}')">📍</button>`).join('')}
+        ${S.planograms.filter(p => p.id === highlightPin).flatMap(p =>
+          planoPins(p).map(pin =>
+          `<button class="map-pin" style="left:${pin.x}%;top:${pin.y}%;font-size:40px" title="${esc(p.title)}"
+             onclick="event.stopPropagation();showPin('${p.id}')">📍</button>`)).join('')}
       </div>
     </div>
     <div class="muted small" style="padding:8px 4px 2px">Search a planogram and tap 📍 Show on map — its pin appears here. Tap the map to zoom.</div>
@@ -1040,7 +1064,7 @@ let pendingImage = '';
 function planoForm(idv) {
   const p = idv ? S.planograms.find(x => x.id === idv) : null;
   pendingImage = '';
-  pendingPin = (p && p.x != null) ? { x: p.x, y: p.y } : null;
+  pendingPins = planoPins(p).map(pin => ({ ...pin }));
   openSheet(`<h2>${p ? '⚙️ Planogram settings' : '🗂️ Add planogram'}</h2>
     <label>Name *</label><input type="text" id="fTitle" value="${esc(p?.title||'')}" placeholder="e.g. Oil filters — Fram wall">
     <label>Category</label><input type="text" id="fCat" value="${esc(p?.category||'')}" placeholder="e.g. Oil, Batteries, Wipers, Brakes…">
@@ -1053,18 +1077,20 @@ function planoForm(idv) {
     <label>Notes</label><textarea id="fNotes" placeholder="Anything the team should know…">${esc(p?.notes||'')}</textarea>
     <label>Items on this planogram</label><textarea id="fItems" placeholder="One item per line — e.g.&#10;Fram PH7317&#10;STP S7317">${esc(p?.items||'')}</textarea>
     <label>📍 Location on store map</label>
-    <div class="muted small" id="pinHint" style="margin-bottom:6px">${p?.x != null ? '📍 Pin is set — tap the map to move it.' : 'Tap the map where this planogram lives to drop a pin.'}</div>
-    <div class="zoomable" style="border-radius:12px;overflow:auto;margin-bottom:12px;cursor:crosshair">
+    <div class="muted small" id="pinHint" style="margin-bottom:6px"></div>
+    <div class="zoomable" style="border-radius:12px;overflow:auto;margin-bottom:10px;cursor:crosshair">
       <div style="position:relative;width:100%" onclick="pickPin(event)">
         <img src="/store-map.png" alt="Store map" style="width:100%;display:block;pointer-events:none">
-        <div class="map-dot" id="pinDot" style="left:${p?.x ?? 50}%;top:${p?.y ?? 50}%;display:${p?.x != null ? 'block' : 'none'}"></div>
+        <div id="pinDots"></div>
       </div>
     </div>
+    <div id="pinList" style="margin-bottom:12px"></div>
     <label>Photo (optional)</label>
     <input type="file" id="fPhoto" accept="image/*" onchange="pickPhoto(this)" style="margin:6px 0 12px">
     <div id="photoPreview">${p?.image ? `<img class="plano-img" src="${p.image}">` : ''}</div>
     <button class="btn" style="width:100%" onclick="savePlano('${p?.id||''}')">${p ? 'Save changes' : 'Add planogram'}</button>
     <button class="btn grey" style="width:100%;margin-top:8px" onclick="closeSheet()">Cancel</button>`);
+  renderPinEditor();
 }
 function pickPhoto(input) {
   const file = input.files[0];
@@ -1085,7 +1111,7 @@ async function savePlano(idv) {
   const body = {id: idv || undefined, title: $('fTitle').value, category: $('fCat').value,
     aisle: $('fAisle').value, bay: $('fBay').value, side: $('fSide').value,
     location: $('fLoc').value, notes: $('fNotes').value, items: $('fItems').value, image: pendingImage || undefined,
-    x: pendingPin ? pendingPin.x : null, y: pendingPin ? pendingPin.y : null};
+    pins: pendingPins};
   try { await api('/api/planogram/save', body); closeSheet(); render(); toast('🗂️ Planogram saved!'); }
   catch (e) { toast('⚠️ ' + e.message); }
 }

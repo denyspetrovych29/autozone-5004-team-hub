@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.21-3';
+const APP_VERSION = '2026.12.21-4';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -197,6 +197,8 @@ function notifyAll(exceptUserId, title, body) {
 // Add an entry here with each release; it shows in the News tab automatically.
 // RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
+  { version: '2026.12.21-4', date: 'Dec 21, 2026', title: '📍 Multiple pins & aisles per planogram',
+    body: 'A planogram can now have several pins on the map, each with its own aisle. In Adjust settings, tap the map to add pins and set the aisle for each one.' },
   { version: '2026.12.21-3', date: 'Dec 21, 2026', title: '🗺️ New store map with aisle numbers',
     body: 'The store map now matches the real store plan with aisles 1-13 numbered. Pins were reset — managers, drop fresh pins in Adjust settings.' },
   { version: '2026.12.21-1', date: 'Dec 21, 2026', title: '🗂️ All 150 planograms added',
@@ -386,10 +388,15 @@ async function api(req, res, url) {
         title, category: clean(b.category, 60) || 'General',
         aisle: clean(b.aisle, 20), bay: clean(b.bay, 20), side: clean(b.side, 20),
         location: clean(b.location, 120), notes: clean(b.notes, 1000), items: clean(b.items, 2000),
-        x: (typeof b.x === 'number' && b.x >= 0 && b.x <= 100) ? Math.round(b.x * 10) / 10 : null,
-        y: (typeof b.y === 'number' && b.y >= 0 && b.y <= 100) ? Math.round(b.y * 10) / 10 : null,
+        pins: (Array.isArray(b.pins) ? b.pins : []).slice(0, 20)
+          .filter(pin => pin && typeof pin.x === 'number' && typeof pin.y === 'number' &&
+                          pin.x >= 0 && pin.x <= 100 && pin.y >= 0 && pin.y <= 100)
+          .map(pin => ({ x: Math.round(pin.x * 10) / 10, y: Math.round(pin.y * 10) / 10,
+                         aisle: clean(pin.aisle, 20) })),
         updatedBy: me.name, updatedAt: now(),
       };
+      fields.x = fields.pins.length ? fields.pins[0].x : null;
+      fields.y = fields.pins.length ? fields.pins[0].y : null;
       const existing = b.id && state.planograms.find(p => p.id === b.id);
       if (existing) {
         Object.assign(existing, fields);
@@ -578,7 +585,7 @@ const server = http.createServer(async (req, res) => {
 loadState().then(() => {
   seedPlanograms();
   if (!state.pinsReset20261221) {  // new store map Dec 21: clear pins for fresh placement
-    state.planograms.forEach(p => { p.x = null; p.y = null; });
+    state.planograms.forEach(p => { p.x = null; p.y = null; p.pins = []; });
     state.pinsReset20261221 = true; saveState(); console.log('Pins reset for new map');
   }
   migrateWording();
