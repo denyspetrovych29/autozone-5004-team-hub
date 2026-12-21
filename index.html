@@ -233,7 +233,7 @@ async function api(route, body) {
   return j;
 }
 function toast(msg) {
-  $('toastRoot').innerHTML = '<div class="toast">' + esc(msg) + '</div>';
+  $('toastRoot').innerHTML = '<div class="toast">' + esc(trText(msg)) + '</div>';
   setTimeout(()=> $('toastRoot').innerHTML = '', 3200);
 }
 async function act(route, body, okMsg) {
@@ -245,11 +245,11 @@ const isMgr = () => me().role === 'manager';
 const poloBadge = u => u.role === 'manager'
   ? '<span class="badge greyb"><span class="polo-dot polo-grey"></span>Manager</span>'
   : '<span class="badge"><span class="polo-dot polo-red"></span>Team</span>';
-function fmtDate(ts) { return new Date(ts).toLocaleDateString([], {month:'short', day:'numeric'}); }
-function fmtTime(ts) { return new Date(ts).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); }
+function fmtDate(ts) { return new Date(ts).toLocaleDateString('en-US', {month:'short', day:'numeric'}); }
+function fmtTime(ts) { return new Date(ts).toLocaleString('en-US', {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); }
 function monthName(ym) {
   const [y,m] = ym.split('-').map(Number);
-  return new Date(y, m-1, 1).toLocaleDateString([], {month:'long', year:'numeric'});
+  return new Date(y, m-1, 1).toLocaleDateString('en-US', {month:'long', year:'numeric'});
 }
 function thisMonth() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
 function wittCount(u, since) { return (u.witt||[]).filter(w => !since || w.ts >= since).length; }
@@ -259,8 +259,165 @@ function eomWins(u) { return (S.eom.history||[]).filter(h => h.userId === u.id).
 
 
 
+
+// ---------- language: English / Español (dates always English) ----------
+let lang = localStorage.getItem('az5004_lang') || 'en';
+const ES = {
+  // auth
+  '👋 Welcome, team!':'👋 ¡Bienvenido, equipo!',
+  'Planograms, daily reminders, weekly news, challenges, WITT achievements and team chat — for AutoZone Store 5004.':'Planogramas, recordatorios diarios, noticias semanales, desafíos, logros WITT y chat del equipo — para AutoZone Tienda 5004.',
+  'Log in':'Iniciar sesión','Create account':'Crear cuenta','Create my account':'Crear mi cuenta',
+  'Your name':'Tu nombre','e.g. Denys':'ej. Denys','Choose your shirt':'Elige tu camisa',
+  'Red shirt':'Camisa roja','Grey shirt':'Camisa gris','Team member':'Miembro del equipo','Manager':'Gerente',
+  'Manager code (grey shirt only)':'Código de gerente (solo camisa gris)',
+  'Ask a manager for the code':'Pide el código a un gerente',
+  'Username':'Usuario','username':'usuario','Password':'Contraseña','password':'contraseña',
+  'First time? Tap':'¿Primera vez? Toca','and pick your shirt colour.':'y elige el color de tu camisa.',
+  '📱 Save as an app on your iPhone':'📱 Guarda la app en tu iPhone',
+  '📱 Install the 5004 Hub app':'📱 Instala la app 5004 Hub','Install':'Instalar',
+  'Full screen, home screen icon, one tap to open.':'Pantalla completa, ícono en inicio, un toque para abrir.',
+  // nav
+  'Home':'Inicio','Planograms':'Planogramas','News':'Noticias','Chat':'Chat','More':'Más',
+  // home
+  '📌 Daily reminders':'📌 Recordatorios diarios','+ Add':'+ Agregar',
+  '🛠️ Log a WITT':'🛠️ Registrar un WITT',
+  '🗂️ Find a planogram':'🗂️ Buscar un planograma','Search all':'Buscar todo',
+  'Type a name, category or aisle…':'Escribe un nombre, categoría o pasillo…',
+  'Press Enter to search.':'Presiona Enter para buscar.',
+  '🎯 Challenges':'🎯 Desafíos','See all':'Ver todo',
+  '🏅 Top WITT this week':'🏅 Mejores WITT de la semana','📰 Latest news':'📰 Últimas noticias',
+  'EMPLOYEE OF THE MONTH':'EMPLEADO DEL MES','Chosen by':'Elegido por',
+  '🏆 Month-end is almost here!':'🏆 ¡Casi termina el mes!','🏆 Employee of the Month':'🏆 Empleado del Mes',
+  'Choose Employee of the Month':'Elegir Empleado del Mes',
+  'No reminders right now.':'No hay recordatorios ahora.','Add one for the team!':'¡Agrega uno para el equipo!',
+  'No WITTs logged yet — be the first!':'Aún no hay WITT registrados — ¡sé el primero!',
+  'Oil':'Aceite','Battery':'Batería','Wipers':'Limpiaparabrisas','Air filter':'Filtro de aire','Bulbs':'Bombillas','Other':'Otro',
+  // planograms
+  '🗂️ Planograms':'🗂️ Planogramas','+ Add planogram':'+ Agregar planograma',
+  '🔍 Search name, category, aisle…':'🔍 Buscar nombre, categoría, pasillo…',
+  '🗺️ Store map':'🗺️ Mapa de la tienda','See by aisle':'Ver por pasillo',
+  'The store plan with marked planogram locations is coming soon. Every planogram already shows its aisle & bay below.':'El plano de la tienda con las ubicaciones marcadas viene pronto. Cada planograma ya muestra su pasillo y bahía abajo.',
+  'No planograms yet.':'Aún no hay planogramas.','Nothing matches that search.':'Nada coincide con esa búsqueda.',
+  'Location not set yet':'Ubicación aún no definida','Updated by':'Actualizado por',
+  '✏️ Edit':'✏️ Editar','🗑️ Remove':'🗑️ Eliminar','All':'Todos','General':'General',
+  // news
+  '📰 News & reminders':'📰 Noticias y recordatorios','+ Add reminder':'+ Agregar recordatorio',
+  '🗞️ Weekly news':'🗞️ Noticias semanales','+ Post news':'+ Publicar noticia','No news yet.':'Aún no hay noticias.',
+  // chat
+  '💬 Team chat':'💬 Chat del equipo','Message the team…':'Mensaje al equipo…','Send':'Enviar',
+  'No messages yet — say hi to the team!':'Aún no hay mensajes — ¡saluda al equipo!',
+  // more menu
+  '⭐ More':'⭐ Más','🌐 Language':'🌐 Idioma / Language',
+  'Challenges':'Desafíos','Join, finish, earn points':'Únete, termina, gana puntos',
+  'WITT & achievements':'WITT y logros','Your badges and the leaderboard':'Tus insignias y la tabla de líderes',
+  'Employee of the Month':'Empleado del Mes','Trophy wall':'Muro de trofeos',
+  'Team people':'Personas del equipo','Manager scoreboard':'Marcador de gerentes',
+  'Who makes the most changes':'Quién hace más cambios','Store map':'Mapa de la tienda',
+  'Planograms by aisle — full map coming soon':'Planogramas por pasillo — mapa completo pronto',
+  'Log out':'Cerrar sesión','← Back':'← Volver',
+  // challenges / witt views
+  '+ New challenge':'+ Nuevo desafío','No challenges yet.':'Aún no hay desafíos.','Start one for the team!':'¡Inicia uno para el equipo!',
+  'Join':'Unirse','I did it!':'¡Lo hice!','✅ Done':'✅ Hecho',
+  '🛠️ WITT & achievements':'🛠️ WITT y logros','Log a WITT':'Registrar un WITT',
+  '↩️ Undo last WITT':'↩️ Deshacer último WITT','🏅 My WITT badges':'🏅 Mis insignias WITT',
+  '🎯 Challenge badges':'🎯 Insignias de desafíos','🏆 WITT leaderboard — all time':'🏆 Tabla WITT — total',
+  '⭐ Points leaderboard':'⭐ Tabla de puntos','Unlocked!':'¡Desbloqueado!',
+  'First WITT':'Primer WITT','Getting Warm':'Calentando','WITT Pro':'Pro WITT','WITT Star':'Estrella WITT',
+  'WITT Machine':'Máquina WITT','Century Club':'Club del Cien','WITT Legend':'Leyenda WITT','Hall of Fame':'Salón de la Fama',
+  'First Challenge':'Primer desafío','On a Roll':'En racha','Challenge Champ':'Campeón de desafíos','Unstoppable':'Imparable',
+  'First Change':'Primer cambio','Getting Started':'Empezando','Store Builder':'Constructor de tienda',
+  'Change Maker':'Agente de cambio','Top Manager':'Gerente top','Store Legend':'Leyenda de la tienda',
+  // eom / people / scoreboard / map
+  '🌟 Trophy wall':'🌟 Muro de trofeos','No winners yet — first one coming this month!':'Aún no hay ganadores — ¡el primero llega este mes!',
+  '⚪ Managers: choose this month\'s winner':'⚪ Gerentes: elijan al ganador de este mes',
+  'Pick a red-shirt team member by the end of every month. They get the trophy banner on everyone\'s home screen.':'Elige a un miembro de camisa roja antes de fin de mes. Recibe el banner de trofeo en la pantalla de todos.',
+  'Team member':'Miembro del equipo','Month':'Mes','Why they won (optional)':'Por qué ganó (opcional)',
+  '🏆 Crown Employee of the Month':'🏆 Coronar Empleado del Mes','No red-shirt team members yet':'Aún no hay miembros de camisa roja',
+  '👥 Team people':'👥 Personas del equipo','Remove':'Eliminar','Team':'Equipo',
+  '⚪ Manager scoreboard':'⚪ Marcador de gerentes','TOP CONTRIBUTOR':'MAYOR CONTRIBUIDOR',
+  '🏅 Most changes':'🏅 Más cambios','🏅 My manager badges':'🏅 Mis insignias de gerente',
+  '🕘 Recent changes':'🕘 Cambios recientes','No changes yet.':'Aún no hay cambios.','No managers yet.':'Aún no hay gerentes.',
+  'Full store map coming soon!':'¡Mapa completo de la tienda pronto!',
+  'The store plan is on its way — planograms will be marked right on the map so you can see exactly where everything lives.':'El plano de la tienda viene en camino — los planogramas se marcarán en el mapa para ver exactamente dónde está todo.',
+  // forms
+  '🗂️ Add planogram':'🗂️ Agregar planograma','✏️ Edit planogram':'✏️ Editar planograma',
+  'Name *':'Nombre *','Category':'Categoría','Aisle':'Pasillo','Bay':'Bahía','Side':'Lado',
+  'Location note':'Nota de ubicación','Notes':'Notas','Photo (optional)':'Foto (opcional)',
+  'Save changes':'Guardar cambios','Cancel':'Cancelar','Add planogram':'Agregar planograma',
+  'e.g. Oil filters — Fram wall':'ej. Filtros de aceite — pared Fram',
+  'e.g. Oil, Batteries, Wipers, Brakes…':'ej. Aceite, Baterías, Limpiaparabrisas, Frenos…',
+  'e.g. 4':'ej. 4','e.g. 12':'ej. 12','Left / Right':'Izquierda / Derecha',
+  'e.g. End cap by the counter':'ej. Cabecera junto al mostrador',
+  'Anything the team should know…':'Algo que el equipo debe saber…',
+  '📰 Post weekly news':'📰 Publicar noticia semanal','✏️ Edit news':'✏️ Editar noticia',
+  'Title *':'Título *','News *':'Noticia *','📌 Pin to top':'📌 Fijar arriba','Post news':'Publicar noticia',
+  'e.g. This week at 5004':'ej. Esta semana en 5004','What\'s happening this week?':'¿Qué pasa esta semana?',
+  '📌 Add daily reminder':'📌 Agregar recordatorio diario','Reminder *':'Recordatorio *',
+  'Date (optional)':'Fecha (opcional)','Post reminder':'Publicar recordatorio',
+  'e.g. Face the oil aisle before close, check battery tester…':'ej. Ordenar el pasillo de aceite antes de cerrar…',
+  '🎯 New challenge':'🎯 Nuevo desafío','✏️ Edit challenge':'✏️ Editar desafío',
+  'Challenge name *':'Nombre del desafío *','Details':'Detalles','Points':'Puntos',
+  'Ends (optional)':'Termina (opcional)','Start challenge':'Iniciar desafío',
+  'e.g. 10 battery WITTs this week':'ej. 10 WITT de batería esta semana',
+  'How does the team win it?':'¿Cómo lo gana el equipo?',
+  // loader
+  'Checking the battery…':'Revisando la batería…','Topping off the oil…':'Completando el aceite…',
+  'Swapping the wipers…':'Cambiando los limpiaparabrisas…','Testing the bulbs…':'Probando las bombillas…',
+  'Warming up the engine…':'Calentando el motor…',
+};
+const ES_PARTS = [
+  ['Did a job for a customer? Tap it and earn achievements. You have','¿Hiciste un trabajo para un cliente? Tócalo y gana logros. Tienes'],
+  ['WITTs','WITT'],['points','puntos'],['pts','pts'],['changes','cambios'],['change','cambio'],
+  ['joined','unidos'],['finished','terminaron'],['ends','termina'],['In:','En:'],
+  ['next:','siguiente:'],['to go','restantes'],['needed','necesarios'],
+  ['challenges finished','desafíos terminados'],['accounts','cuentas'],['account','cuenta'],
+  ['red & grey shirts','camisas rojas y grises'],['Aisle','Pasillo'],['Bay','Bahía'],
+  ['Hi ','Hola '],['Welcome back','Bienvenido de nuevo'],['Welcome to the team','Bienvenido al equipo'],
+  ['achievement unlocked','logro desbloqueado'],['Achievement unlocked','Logro desbloqueado'],
+  ['WITT logged','WITT registrado'],['Challenge complete','Desafío completo'],
+  ['You joined the challenge','Te uniste al desafío'],['Planogram saved','Planograma guardado'],
+  ['Planogram removed','Planograma eliminado'],['News posted','Noticia publicada'],['News deleted','Noticia eliminada'],
+  ['Reminder posted','Recordatorio publicado'],['Reminder removed','Recordatorio eliminado'],
+  ['Challenge is live','El desafío está activo'],['Challenge deleted','Desafío eliminado'],
+  ['Employee of the Month crowned','Empleado del Mes coronado'],['Person removed','Persona eliminada'],
+  ['Shirt changed','Camisa cambiada'],['Last WITT removed','Último WITT eliminado'],
+  ['Only managers (grey shirt) can do that.','Solo los gerentes (camisa gris) pueden hacer eso.'],
+  ['Wrong username or password.','Usuario o contraseña incorrectos.'],
+  ['Wrong manager code. Grey shirt is for managers only — ask a manager for the code, or pick the red shirt.','Código de gerente incorrecto. La camisa gris es solo para gerentes — pide el código o elige la camisa roja.'],
+  ['That username is taken — try another.','Ese usuario ya existe — prueba otro.'],
+];
+function trText(t) {
+  if (lang !== 'es' || !t) return t;
+  const trimmed = t.trim();
+  if (ES[trimmed]) return t.replace(trimmed, ES[trimmed]);
+  let out = t;
+  for (const [en, es] of ES_PARTS) out = out.split(en).join(es);
+  return out;
+}
+function translateDOM(root) {
+  if (lang !== 'es' || !root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const n of nodes) {
+    const parent = n.parentElement;
+    if (!parent || parent.closest('[style*="pre-wrap"]')) continue; // user content stays as written
+    if (['SCRIPT','STYLE','TEXTAREA'].includes(parent.tagName)) continue;
+    const nt = trText(n.nodeValue);
+    if (nt !== n.nodeValue) n.nodeValue = nt;
+  }
+  root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach(el => {
+    el.placeholder = trText(el.placeholder);
+  });
+}
+function setLang(l) {
+  lang = l;
+  localStorage.setItem('az5004_lang', l);
+  location.reload();
+}
+
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.20-6';
+const APP_VERSION = '2026.12.20-7';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -386,6 +543,9 @@ function render() {
   else if (tab === 'news') v.innerHTML = viewNews();
   else if (tab === 'chat') { v.innerHTML = viewChat(); window.scrollTo(0, document.body.scrollHeight); }
   else v.innerHTML = viewMore();
+  translateDOM(v);
+  translateDOM($('bottomNav'));
+  translateDOM($('chatBar'));
 }
 
 function eomCard() {
@@ -585,6 +745,10 @@ function viewMore() {
   if (moreSection === 'map') return viewMap();
   const back = '';
   return `<h2 style="font-size:21px">⭐ More</h2>${back}
+  <div class="card"><div class="row"><div class="sp"><b>🌐 Language</b>
+    <div class="muted small">English / Español</div></div>
+    <button class="btn ${lang==='en'?'':'grey'} small-btn" onclick="setLang('en')">English</button>
+    <button class="btn ${lang==='es'?'':'grey'} small-btn" onclick="setLang('es')">Español</button></div></div>
   <button class="menu-btn" onclick="goMore('challenges')"><span class="ic">🎯</span><span>Challenges<small>Join, finish, earn points</small></span></button>
   <button class="menu-btn" onclick="goMore('witt')"><span class="ic">🛠️</span><span>WITT &amp; achievements<small>Your badges and the leaderboard</small></span></button>
   <button class="menu-btn" onclick="goMore('eom')"><span class="ic">🏆</span><span>Employee of the Month<small>${S.eom.current ? esc(S.eom.current.name) + ' · ' + esc(monthName(S.eom.current.month)) : 'Trophy wall'}</small></span></button>
@@ -721,6 +885,7 @@ function viewMap() {
 function openSheet(html) {
   $('modalRoot').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeSheet()">
     <div class="sheet">${html}</div></div>`;
+  translateDOM($('modalRoot'));
 }
 function closeSheet() { $('modalRoot').innerHTML = ''; }
 let pendingImage = '';
@@ -814,6 +979,7 @@ async function saveChallenge(idv) {
 // ---------- init & live refresh ----------
 (async function init() {
   renderInstallHints();
+  translateDOM(document.body);
   if ('serviceWorker' in navigator) { try { await navigator.serviceWorker.register('/sw.js'); } catch {} }
   if (token) {
     try { await api('/api/state'); enterApp(); }
