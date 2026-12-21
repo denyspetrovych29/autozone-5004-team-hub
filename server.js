@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.21-9';
+const APP_VERSION = '2026.12.21-10';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -180,6 +180,16 @@ function sendPush(sub, title, body) {
   });
 }
 // Notify everyone except the person who posted. Dead subscriptions are pruned.
+function notifyUser(userId, title, body) {
+  const subs = (state.pushSubs || []).filter(s => s.userId === userId);
+  subs.forEach(async sub => {
+    const status = await sendPush(sub, title, body).catch(() => 0);
+    if (status === 404 || status === 410) {
+      state.pushSubs = state.pushSubs.filter(s => s.endpoint !== sub.endpoint);
+      saveState();
+    }
+  });
+}
 function notifyAll(exceptUserId, title, body) {
   const subs = (state.pushSubs || []).filter(s => s.userId !== exceptUserId);
   if (!subs.length) return;
@@ -313,17 +323,38 @@ function removeProposedPins() {
   saveState();
 }
 
+
+function setupStoreManager() {
+  const aaron = state.users.find(u => String(u.name || '').trim().toLowerCase() === 'aaron castro');
+  if (!aaron || state.storeManagerSetup20261221) return;
+  aaron.storeManager = true;
+  aaron.role = 'manager';
+  aaron.smNoticeSeen = false;
+  state.dms = state.dms || [];
+  state.dms.push({ id: id(), fromId: 'system', fromName: 'Store 5004 Team Hub', toIds: [aaron.id],
+    text: 'Your settings have been updated. You are now set as store manager in the app. ' +
+          'What changed for you: only you can make and remove daily reminders, and you can send ' +
+          'direct messages to specific people you choose (Chat tab). Your grey shirt and manager access stay the same.',
+    ts: now() });
+  state.storeManagerSetup20261221 = true;
+  console.log('Store manager set up:', aaron.name);
+  saveState();
+}
+
 // ---------- helpers ----------
 const id = () => crypto.randomBytes(8).toString('hex');
 const now = () => Date.now();
 function hashPass(pass, salt) { return crypto.scryptSync(pass, salt, 32).toString('hex'); }
+const isStoreManager = u => !!u && (u.storeManager === true ||
+  String(u.name || '').trim().toLowerCase() === 'aaron castro');
 function publicUser(u) {
   return {
     id: u.id, name: u.name, username: u.username, role: u.role,
     polo: u.role === 'manager' ? 'grey' : 'red', createdAt: u.createdAt,
     witt: u.witt || [], points: u.points || 0,
     changes: (state.activity || []).filter(a => a.userId === u.id).length,
-    reminderDone: u.reminderDone || [],
+    reminderDone: u.reminderDone || [], storeManager: isStoreManager(u),
+    smNoticeSeen: !!u.smNoticeSeen,
   };
 }
 function logChange(user, action, detail) {
@@ -361,6 +392,7 @@ function fullState(me) {
     reminders: [...state.reminders].sort((a, b) => b.ts - a.ts),
     challenges: [...state.challenges].sort((a, b) => b.ts - a.ts),
     chat: state.chat.slice(-200),
+    dms: (state.dms || []).filter(m => m.fromId === me.id || (m.toIds || []).includes(me.id)).slice(-200),
     activity: state.activity.slice(-100).reverse(),
     eom: state.eom || { current: null, history: [] },
     wittTypes: WITT_TYPES,
@@ -392,6 +424,7 @@ async function api(req, res, url) {
     const salt = crypto.randomBytes(8).toString('hex');
     const user = { id: id(), name, username, salt, passHash: hashPass(pass, salt), role, createdAt: now(), witt: [], points: 0, reminderDone: [] };
     state.users.push(user);
+    setupStoreManager();
     const token = crypto.randomBytes(24).toString('hex');
     state.sessions[token] = { userId: user.id, exp: now() + 30 * DAY };
     saveState();
@@ -505,7 +538,7 @@ async function api(req, res, url) {
     }
     // ----- daily reminders (managers post, everyone checks off) -----
     case '/api/reminder/save': {
-      if (!needMgr()) return;
+      if (!isStoreManager(me)) return send(res, 403, { error: 'Only the store manager can make reminders.' });
       const text = clean(b.text, 300);
       if (!text) return send(res, 400, { error: 'Write the reminder first.' });
       state.reminders.push({ id: id(), text, date: clean(b.date, 20), authorName: me.name, ts: now() });
@@ -514,7 +547,7 @@ async function api(req, res, url) {
       return done();
     }
     case '/api/reminder/delete': {
-      if (!needMgr()) return;
+      if (!isStoreManager(me)) return send(res, 403, { error: 'Only the store manager can remove reminders.' });
       state.reminders = state.reminders.filter(x => x.id !== b.id);
       logChange(me, 'Removed reminder', '');
       return done();
@@ -577,6 +610,25 @@ async function api(req, res, url) {
       if (!text) return send(res, 400, { error: 'Write a message first.' });
       state.chat.push({ id: id(), userId: me.id, name: me.name, role: me.role, text, ts: now() });
       if (state.chat.length > 1000) state.chat = state.chat.slice(-1000);
+      return done();
+    }
+    // ----- direct messages (store manager to chosen people) -----
+    case '/api/dm/send': {
+      if (!isStoreManager(me)) return send(res, 403, { error: 'Only the store manager can send direct messages.' });
+      const text = clean(b.text, 1000);
+      if (!text) return send(res, 400, { error: 'Write a message first.' });
+      const toIds = (Array.isArray(b.toIds) ? b.toIds : [])
+        .filter(uid => state.users.some(u => u.id === uid));
+      if (!toIds.length) return send(res, 400, { error: 'Choose who to send it to.' });
+      state.dms = state.dms || [];
+      state.dms.push({ id: id(), fromId: me.id, fromName: me.name, toIds, text, ts: now() });
+      if (state.dms.length > 1000) state.dms = state.dms.slice(-1000);
+      toIds.forEach(uid => notifyUser(uid, '✉️ Message from ' + me.name, text.slice(0, 140)));
+      logChange(me, 'Sent direct message', toIds.length + ' people');
+      return done();
+    }
+    case '/api/sm-notice/seen': {
+      me.smNoticeSeen = true;
       return done();
     }
     // ----- people (managers remove / change shirt) -----
@@ -660,6 +712,7 @@ loadState().then(() => {
     state.pinsReset20261221 = true; saveState(); console.log('Pins reset for new map');
   }
   removeProposedPins();
+  setupStoreManager();
   migrateWording();
   server.listen(PORT, () => console.log(`AutoZone 5004 Team Hub on :${PORT} storage=${USE_REDIS ? 'upstash' : 'file'} managerCode=${MANAGER_CODE ? 'set' : 'NOT SET'}`));
 }).catch(e => { console.error('Failed to load state:', e); process.exit(1); });

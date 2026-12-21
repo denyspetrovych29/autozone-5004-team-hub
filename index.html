@@ -246,7 +246,10 @@ async function act(route, body, okMsg) {
 }
 const me = () => S.me;
 const isMgr = () => me().role === 'manager';
-const poloBadge = u => u.role === 'manager'
+const isSM = () => !!me().storeManager;
+const poloBadge = u => u.storeManager
+  ? '<span class="badge greyb"><span class="polo-dot polo-grey"></span>Store Manager</span>'
+  : u.role === 'manager'
   ? '<span class="badge greyb"><span class="polo-dot polo-grey"></span>Manager</span>'
   : '<span class="badge"><span class="polo-dot polo-red"></span>Team</span>';
 function fmtDate(ts) { return new Date(ts).toLocaleDateString('en-US', {month:'short', day:'numeric'}); }
@@ -455,7 +458,7 @@ document.addEventListener('touchend', e => {
   lastPinTap = now;
 });
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.21-9';
+const APP_VERSION = '2026.12.21-10';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -634,8 +637,26 @@ async function logout() {
 function go(t) { tab = t; if (t === 'more') refreshPushState().then(() => { if (tab === 'more') render(); }); if (t !== 'more') moreSection = null; render(); window.scrollTo(0,0); }
 function goMore(section) { tab = 'more'; moreSection = section; render(); window.scrollTo(0,0); }
 // ---------- render ----------
+let smNoticeShown = false;
+function maybeSmNotice() {
+  if (smNoticeShown || !S || !me().storeManager || me().smNoticeSeen) return;
+  smNoticeShown = true;
+  openSheet(`<h2>⚙️ Your settings have been updated</h2>
+    <p>You are now set as <b>store manager</b> in the app.</p>
+    <p>What changed for you:</p>
+    <p>📌 Only you can make and remove daily reminders.<br>
+    ✉️ You can send direct messages to specific people you choose, in the Chat tab.</p>
+    <p class="muted">Your grey shirt and manager access stay the same.</p>
+    <button class="btn" style="width:100%;margin-top:12px" onclick="ackSmNotice()">Got it</button>`);
+}
+async function ackSmNotice() {
+  closeSheet();
+  try { await api('/api/sm-notice/seen', {}); } catch (e) {}
+  if (S && S.me) S.me.smNoticeSeen = true;
+}
 function render() {
   if (!S) return;
+  maybeSmNotice();
   $('meChip').innerHTML = '<span class="polo-dot ' + (isMgr() ? 'polo-grey' : 'polo-red') + '"></span>' + esc(me().name);
   document.querySelectorAll('#bottomNav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   $('chatBar').classList.toggle('hidden', tab !== 'chat');
@@ -673,14 +694,14 @@ function eomCard() {
 
 function remindersCard(limit) {
   const list = limit ? S.reminders.slice(0, limit) : S.reminders;
-  if (!list.length) return `<div class="empty"><span class="ic">📌</span>No reminders right now.${isMgr() ? '<br>Add one for the team!' : ''}</div>`;
+  if (!list.length) return `<div class="empty"><span class="ic">📌</span>No reminders right now.${isSM() ? '<br>Add one for the team!' : ''}</div>`;
   return list.map(r => {
     const done = (me().reminderDone||[]).includes(r.id);
     return `<div class="check">
       <button class="box ${done?'done':''}" onclick="act('/api/reminder/toggle',{id:'${r.id}'})">${done?'✓':''}</button>
       <div class="sp"><div class="${done?'done-text':''}" style="font-weight:600">${esc(r.text)}</div>
       <div class="muted small">${r.date ? '📅 ' + esc(r.date) + ' · ' : ''}${esc(r.authorName)} · ${fmtDate(r.ts)}</div></div>
-      ${isMgr() ? `<button class="btn grey small-btn" onclick="if(confirm('Remove this reminder?'))act('/api/reminder/delete',{id:'${r.id}'},'Reminder removed')">✕</button>` : ''}
+      ${isSM() ? `<button class="btn grey small-btn" onclick="if(confirm('Remove this reminder?'))act('/api/reminder/delete',{id:'${r.id}'},'Reminder removed')">✕</button>` : ''}
     </div>`;
   }).join('');
 }
@@ -723,7 +744,7 @@ function viewHome() {
   <h2 style="font-size:21px">Hi ${esc(me().name)}! ${isMgr() ? '⚪' : '🔴'}</h2>
   ${eomCard()}
   <div class="card"><div class="row"><h2 class="sp">📌 Daily reminders</h2>
-    ${isMgr() ? `<button class="btn small-btn" onclick="reminderForm()">+ Add</button>` : ''}</div>
+    ${isSM() ? `<button class="btn small-btn" onclick="reminderForm()">+ Add</button>` : ''}</div>
     ${remindersCard(5)}</div>
   <div class="card"><h2>🛠️ Log a WITT</h2>
     <p class="muted" style="margin-top:0">Did a job for a customer? Tap it and earn achievements. You have <b>${myWitt}</b> WITT${myWitt===1?'':'s'} · <b>${me().points}</b> points.</p>
@@ -831,12 +852,36 @@ function viewNews() {
 
 // ---------- chat ----------
 function viewChat() {
-  if (!S.chat.length) return `<h2 style="font-size:21px">💬 Team chat</h2>
-    <div class="card empty"><span class="ic">💬</span>No messages yet — say hi to the team!</div>`;
-  return `<h2 style="font-size:21px">💬 Team chat</h2><div id="chatBox">` +
-    S.chat.map(m => `<div class="msg ${m.userId===me().id?'mine':''}">
+  const dms = S.dms || [];
+  let html = `<h2 style="font-size:21px">💬 Team chat</h2>`;
+  if (isSM()) {
+    html += `<div class="card"><h3>✉️ Send a direct message</h3>
+      <div class="muted small" style="margin-bottom:8px">Choose who gets it — only they will see it.</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+      ${S.users.filter(u => u.id !== me().id).map(u =>
+        `<label class="badge" style="cursor:pointer;padding:8px 12px"><input type="checkbox" class="dmTo" value="${u.id}" style="width:16px;height:16px;vertical-align:-2px"> ${esc(u.name)}</label>`).join('')}
+      </div>
+      <textarea id="dmText" placeholder="Write your message…" style="margin-bottom:10px"></textarea>
+      <button class="btn" style="width:100%" onclick="sendDm()">Send to chosen people</button></div>`;
+  }
+  if (dms.length) {
+    html += `<h3 style="margin:14px 0 8px">✉️ Direct messages</h3>` + dms.map(m =>
+      `<div class="msg ${m.fromId===me().id?'mine':''}">
+        <div class="who">${esc(m.fromName)} · ${fmtTime(m.ts)}${m.fromId===me().id && m.toIds ? ' · to ' + m.toIds.map(uid => esc((S.users.find(u=>u.id===uid)||{}).name||'')).join(', ') : ''}</div>
+        <div style="white-space:pre-wrap">${esc(m.text)}</div></div>`).join('');
+  }
+  if (!S.chat.length) html += `<div class="card empty"><span class="ic">💬</span>No messages yet — say hi to the team!</div>`;
+  else html += `<div id="chatBox">` + S.chat.map(m => `<div class="msg ${m.userId===me().id?'mine':''}">
       <div class="who"><span class="polo-dot ${m.role==='manager'?'polo-grey':'polo-red'}"></span>${esc(m.name)} · ${fmtTime(m.ts)}</div>
       <div style="white-space:pre-wrap">${esc(m.text)}</div></div>`).join('') + `</div>`;
+  return html;
+}
+async function sendDm() {
+  const toIds = [...document.querySelectorAll('.dmTo:checked')].map(x => x.value);
+  const text = $('dmText').value.trim();
+  if (!toIds.length) return toast('⚠️ Choose who to send it to.');
+  if (!text) return toast('⚠️ Write a message first.');
+  await act('/api/dm/send', {toIds, text}, '✉️ Message sent');
 }
 async function sendChat() {
   const input = $('chatInput');
