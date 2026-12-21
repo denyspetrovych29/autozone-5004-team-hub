@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.20-18';
+const APP_VERSION = '2026.12.21-1';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -197,6 +197,8 @@ function notifyAll(exceptUserId, title, body) {
 // Add an entry here with each release; it shows in the News tab automatically.
 // RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
+  { version: '2026.12.21-1', date: 'Dec 21, 2026', title: '🗂️ All 150 planograms added',
+    body: 'Every store planogram is now in the app by POG ID with its description and location code. Search by POG, description or location — managers drop the map pins in Adjust settings.' },
   { version: '2026.12.20-16', date: 'Dec 20, 2026', title: '📍 Planogram pins on the map',
     body: 'Managers: when adding a planogram, tap the store map to drop a pin where it lives. Search the planogram and tap Show on map to see its pin.' },
   { version: '2026.12.20-14', date: 'Dec 20, 2026', title: '🗺️ Store map',
@@ -218,6 +220,24 @@ const CHANGELOG = [
   { version: '2026.12.20-1', date: 'Dec 20, 2026', title: '🎉 Store 5004 Team Hub launched',
     body: 'Accounts with red/grey shirts, planogram finder, weekly news, daily reminders, challenges, WITT achievements, Employee of the Month, manager scoreboard and team chat.' },
 ];
+
+
+// Planograms seeded from store 5004 POG list (Dec 21, 2026): [POG ID, description, location]
+const SEED_POGS = [["ACACCBR", "AC ACCESSORIES BKRM", ""], ["ACCOND", "A/C CONDENSER", "BW27T"], ["ADH08SAD", "8FT SEAL AND ADH JB SG", "G04B01"], ["AFR05RAE", "FY24 NO FS", "AR01"], ["AIRCOND", "AIR CONDITIONING", "BH02A01"], ["AIRFLT1", "FRAM & STP AIR FILTER", ""], ["AIRMANT", "AIR MANIFOLDS/SMOG PUMPS", ""], ["ALIGNMNT", "ALIGNMNT SHIM CAMBER KIT", "BH02A07T"], ["ALTRNTR", "ALTERNATOR FOG -COMBINED", "HP06B01"], ["ARF08SAC", "8FT AIR FRESHENERS", "G04A01"], ["BAC08WAE", "8FT BATTERY ACCESSORIES", "SFWS01"], ["BACKROOM", "ADDITIONAL INVENTORY", ""], ["BAT05004", "BATTERY20FT", "BAT01"], ["BATTACID", "BATTERY ACID", ""], ["BATTERY", "BATTERIES", ""], ["BEARSEAL", "BEARINGS / SEALS", "BH01B01"], ["BELTS", "BELTS", "HP06A01"], ["BKRMADHV", "ULTRA GREY CARTIRIDG", ""], ["BKRMBAGF", "BAG FEE", ""], ["BKRMBKLN", "BKRM BRAKLINE", ""], ["BKRMCHOC", "FY27 P4 COC BACKROOM", "PP01A01T"], ["BKRMLAWN", "SEASONAL LAWN GARDEN", ""], ["BKSSHADE", "BACKROOM SUNSHADES", ""], ["BOOSTERS", "BRAKE BOOSTERS", "HW12T"], ["BRAKHDWE", "BRAKE HARDWARE", "HP02B05T"], ["BRAKHOSE", "BRAKE HOSES", "HP02B06T"], ["BRAKPADS", "BRAKE PADS", "HP02A02"], ["BRAKSHOE", "BRAKE SHOES", "HP05A01T"], ["BRH16HIS", "BKRM LIGHTNG 16FT SAT", ""], ["BTENSION", "BELT TENSIONER", "HP06A01T"], ["BUG24RAD", "BUGWASH", "G02B01T"], ["CABFRESH", "CABIN AIRFRESHNER", ""], ["CALIPERS", "BRAKE CALIPERS", "HP03A01T"], ["CAR04SAC", "4 VEHICLE CARCOVERS SG", "G04A05"], ["CARDSAZ", "MERCH CD REWD GIFTCARDS", ""], ["CHM16WBC", "16 FT CHEMICALS W", "SFWP01"], ["CKOUIMYA", "YES IMPLSE NO GUM TOPPER", ""], ["CKOUTCHK", "FY27P5 CKOUT CHALLENGE", ""], ["CKTDCCAR", "HOLIDAY CARS", ""], ["CLA20TAM", "20FT CUSTOM ACCS TG", "G03B02"], ["CLOIL", "CLEARANCE OIL", ""], ["CLUTCHAC", "CABLES/FLYWHEELS/GEARS", "BH02A03T"], ["CLUTCHES", "CLUTCHES", "BH02A03"], ["COILS", "IGNITION COILS", "HP01B03T"], ["COLLISION", "COLLISION PARTS", ""], ["CROSMR12", "PRESTONE RAD STOPLK", "AR00U"], ["CROSS04R", "RAINX CROSS MERHCANDISER", "G02B01"], ["CROSS11M", "DOOR REMOVER WSHR NOZZLE", "G05A05"], ["CROSSDAI", "FD 3 TIER BASKET", "CKFD02"], ["CROSSM05", "DASH DUST", "G01A02"], ["CROSSM06", "TOOLS", "G05B04"], ["CROSSM08", "GG NEVER SLIP", "G01B03"], ["CROSSM09", "BATT ACC LADDER RACK UPD", "G01B04"], ["CROSSM10", "WRENCH CLN TOOL UPD", "BAT03U"], ["CROSSM20", "CLAY BAR FEBREZE CM20", "G03A03"], ["CROSSM24", "GLOVE TOOL", "G01B02"], ["CROSSM7T", "TOOLS AND GLOVES", "G01B04"], ["CROSSN03", "BLK NITRILE - GORIL GLV", "SFWP04"], ["CROSSN15", "CM15 FUNNELS", "OR00U"], ["CROSSN22", "HEADLIGHT ASSORTMNT CM22", "G02A01"], ["CROSSO16", "SIPHON PUMP OIL SPOUT", "SFWS07"], ["CVSHAFTS", "CV SHAFTS", "BW33"], ["DEG04WAC", "4 FT DEGR-OIL DRY WALL", "SFWS08"], ["DIESEL", "DIESEL PRODUCTS", ""], ["DISTRIB", "DISTRIBUTORS", ""], ["DRAGLINK", "DRAG LINKS", ""], ["DRUMS", "DRUMS / ROTORS", "HP02B06"], ["ELF08SAC", "8FT ELECTRICAL SG W-SFEC", "G02A05"], ["ENGMG24", "ENGINE MGMT-24\" PRODUCT", "BW18"], ["ENGMGMT", "ENGINE MANAGEMENT", "HP01A04"], ["ENGPARTS", "ENGINE PARTS", "HP01B05"], ["EXH08SAC", "8 FT EXHAUST ACCESSORIES", "G06B05"], ["EXHST24", "EXHAUST - 24IN FIXTURE", ""], ["EXHSTMAN", "EXHAUST MANIFOLDS", ""], ["FANASSY", "RADIATOR FAN ASSEMBLY", "BW22"], ["FANCLUCH", "FAN CLUTCHES", "BH01A10"], ["FANLRGBX", "FAN ASSEMBLY LARGE BOX", "BH02B06"], ["FAS04TWG", "4FT FASTENERS TG W- WING", "G05A01"], ["FDAIRFRB", "AIRFRESH FLOOR DISPLAY", "FD350"], ["FDBATLGM", "L-G- MARINE BATT TOWER", "BRFD01"], ["FDCOKE", "COKE BOX", "FD510"], ["FDCREEAB", "CREEPER FDISP TALL SIGN", "FD340"], ["FDDRNPAA", "DRAIN PAN FLRDISPLY RAK", "FD320"], ["FDHATRAK", "FD HAT RACK", "FD520"], ["FDJACKAD", "FD JACK LARGE DISPLAY", "FD330"], ["FDOILDRK", "FD OILDRY ICEMELT", "FD530"], ["FDRAMPD", "4FT HD LIFT FLR DISPLAY", "FD310"], ["FDSPCOLB", "SPECOIL 5 GAL DISPLAY", "FD360"], ["FDWINDOW", "SEASONAL WINDOW PRODUCTS", "FD540"], ["FILTAIR", "AIR FILTERS -SALES FLOOR", "SFWP06"], ["FILTOIL", "OIL FILTER - SALES FLOOR", "SFWP16"], ["FUELFILT", "FUEL FILTERS", "HP06A05"], ["FUELINJ", "FUEL INJECTORS", ""], ["FUELNECK", "FILLER NECKS", ""], ["FUELPUMP", "FUEL PUMPS & STRAINERS", "HW09"], ["FUNNELRG", "FUNNEL RING CHEM", "SFWP01"], ["GASCAPS", "GAS CAPS", ""], ["GASKETS", "GASKETS", "HW03"], ["GASKMISC", "MISCELLANEOUS GASKET", ""], ["GEN04TAI", "4FT SUREBILT TOOLS TG", "G01B06"], ["GIVEAWAY", "GIVE AWAY FOG", ""], ["HEATING", "HEATING", "BH01B06"], ["HELPBKRM", "HELP ITEMS BACKROOM STK", "BH02A04"], ["HELPHANG", "HELP BKRM HANG ITEMS", ""], ["HLP12SAB", "12FT HELP SG", "G04B04"], ["HND04WAC", "4 FT HAND CLEANER WALL", "SFWP05"], ["HOSES", "RADIATOR HOSES", "HP02B01"], ["HPE02BKL", "2 BRAKE LINE ENDCAP", "HPEC04A"], ["HPE02HAE", "2FT TEST EQUIPMENT HPEC", "HPEC01A"], ["HPE2KEYA", "2FT HPEC KEY FOBS", "HPEC02A"], ["HPEC02TC", "2FT HPEC POWER TOOL", "HPEC03A"], ["HUBBRNG", "HUB BEARINGS", "BH01B03"], ["IGNITION", "IGNITION", "HP01A06"], ["IMPULSWE", "IMPULSE ZONE", "FD105"], ["INT04SAB", "4FT INTERIOR ORG SG", "G04A06"], ["INTHOSE", "FRESH AIR INTAKE HOSE", "HP02A01T"], ["INTMANF", "INTAKE MANIFOLDS", "BW18T"], ["LIC04TAC", "4FT LICENSE TG", "G03B01"], ["LIT16SAC", "16FT HEADLIGHTS SG", "G02A01"], ["LOANHPAA", "LOAN A TOOL", ""], ["LOCKWORK", "TRUNK, DOOR & IGN LOCKS", "HP01B06T"], ["MASTRCYL", "MASTER CYLINDERS", "HP05A03T"], ["MIR04TAA", "4FT MIRRORS TG", "G05B02"], ["MIRGLASS", "MIRROR REPLACE GLASS", ""], ["MISC", "MISC BACKROOM SF ITEMS", ""], ["MISCHOSE", "MOLDED HEATER HOSE", "HP02B03"], ["MMOUNTS", "MOTOR MOUNTS", "HP04B07T"], ["MTYBKRM", "BACKROOM MIGHTY LIFTS", ""], ["MURF111V", "FY27P2 WINT 3FT MOD_110", "FD110"], ["MURF120T", "FY27 CELL MURF120", "FD120"], ["MURF1305", "FY27P2 CHEM - VOC1_130", "FD130"], ["MURF4120", "FY27P2 DIESEL - COLD_410", "FD410"], ["MURF426A", "FY27P2 TURTLE WAX_420", "FD420"], ["NABATTBR", "NON AUTO BATTERY BKRM", ""], ["NOPBATT", "NOP BATT BACKROOM", ""], ["O2SENSR", "OXYGEN SENSORS", "HP01B04T"], ["OCH04WAF", "4FT OIL CHANGE ACCES W", "SFWP15"], ["OCHGMISC", "OIL CHANGE MIS", ""], ["OIL25CAD", "25FT OIL RACK", "OR01"], ["OILCAPS", "OIL FILLER CAPS", "BH02A07"], ["OILPANS", "ENGINE OIL PANS", ""], ["OVERSTCK", "PLANOGRAM FOR THE OVERSTOCK", ""], ["PARNC2AG", "8 POD 2 BATTFLASH ADA", "PP02A01"], ["PARNC3KB", "8FT POD 3 TOOL CLAMP", "PP03A01"], ["PARNP4AD", "8FT POD 4 GLOVES", "PP04A01"], ["PER16SAF", "16FT PERFORMANCE ACC SG", "G06B01"], ["PERFCLAB", "PERFORM COOLING BKRM", "BH02A06T"], ["PLGWRBKR", "PLUGWIRE BACKROOM", ""], ["PLMHOSNS", "COMM HOSES", ""], ["PLUGS", "SPARK PLUGS", "HP01B04"]];
+function seedPlanograms() {
+  if (state.seededPogs20261221) return;
+  const existing = new Set(state.planograms.map(p => p.title.toUpperCase()));
+  let added = 0;
+  for (const [pog, desc, loc] of SEED_POGS) {
+    if (existing.has(pog)) continue;
+    state.planograms.push({ id: id(), title: pog, category: 'General', aisle: '', bay: '',
+      side: '', location: loc, notes: desc, items: '', x: null, y: null, image: '',
+      createdBy: 'Store 5004', createdAt: now(), updatedBy: 'Store 5004', updatedAt: now() });
+    added++;
+  }
+  state.seededPogs20261221 = true;
+  if (added) { console.log('Seeded', added, 'planograms'); saveState(); }
+}
 
 // ---------- helpers ----------
 const id = () => crypto.randomBytes(8).toString('hex');
@@ -554,6 +574,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 loadState().then(() => {
+  seedPlanograms();
   migrateWording();
   server.listen(PORT, () => console.log(`AutoZone 5004 Team Hub on :${PORT} storage=${USE_REDIS ? 'upstash' : 'file'} managerCode=${MANAGER_CODE ? 'set' : 'NOT SET'}`));
 }).catch(e => { console.error('Failed to load state:', e); process.exit(1); });
