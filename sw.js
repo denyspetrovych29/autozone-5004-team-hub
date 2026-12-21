@@ -1,6 +1,6 @@
 // Store 5004 Team Hub service worker — network-first so updates land
 // immediately, cache only as an offline fallback for the app shell.
-const CACHE = 'az5004-v3';
+const CACHE = 'az5004-v4';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys =>
