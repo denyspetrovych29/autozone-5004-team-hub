@@ -199,7 +199,7 @@ html,body{touch-action:pan-x pan-y}
 <main id="appView" class="hidden"></main>
 <div id="chatBar" class="chat-bar hidden">
   <div class="inner">
-    <input type="text" id="chatInput" placeholder="Message the team…" maxlength="1000"
+    <input type="text" id="chatInput" placeholder="Message…" maxlength="1000"
       onkeydown="if(event.key==='Enter')sendChat()">
     <button class="btn" onclick="sendChat()">Send</button>
   </div>
@@ -458,7 +458,7 @@ document.addEventListener('touchend', e => {
   lastPinTap = now;
 });
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.21-12';
+const APP_VERSION = '2026.12.21-13';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -659,7 +659,7 @@ function render() {
   maybeSmNotice();
   $('meChip').innerHTML = '<span class="polo-dot ' + (isMgr() ? 'polo-grey' : 'polo-red') + '"></span>' + esc(me().name);
   document.querySelectorAll('#bottomNav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  $('chatBar').classList.toggle('hidden', tab !== 'chat');
+  $('chatBar').classList.toggle('hidden', tab !== 'chat' || !chatThread);
   const v = $('appView');
   if (tab === 'home') v.innerHTML = viewHome();
   else if (tab === 'planos') v.innerHTML = viewPlanos();
@@ -851,54 +851,71 @@ function viewNews() {
 }
 
 // ---------- chat ----------
+let chatThread = null;  // null = conversation list, 'team' = group, else userId
+function threadMessages(uid) {
+  return (S.dms || []).filter(m =>
+    (m.fromId === uid && (m.toIds || []).includes(me().id)) ||
+    (m.fromId === me().id && (m.toIds || []).includes(uid)) ||
+    (uid === 'system' && m.fromId === 'system'));
+}
+function openThread(t) { chatThread = t; render(); window.scrollTo(0, document.body.scrollHeight); }
 function viewChat() {
-  const dms = S.dms || [];
-  let html = `<h2 style="font-size:21px">💬 Team chat</h2>`;
-  {
-    html += `<div class="card"><h3>✉️ Send a private message</h3>
-      <div class="muted small" style="margin-bottom:8px">Choose who gets it — only they will see it.</div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px">
-      ${S.users.filter(u => u.id !== me().id).map(u =>
-        `<label class="badge" style="cursor:pointer;padding:8px 12px"><input type="checkbox" class="dmTo" value="${u.id}" style="width:16px;height:16px;vertical-align:-2px"> ${esc(u.name)}</label>`).join('')}
-      </div>
-      <textarea id="dmText" placeholder="Write your message…" style="margin-bottom:10px"></textarea>
-      ${isSM() ? `<label class="row" style="gap:8px;margin-bottom:10px"><input type="checkbox" id="dmReminder" style="width:20px;height:20px"> 📌 Private reminder (only they see it)</label>` : ''}
-      <button class="btn" style="width:100%" onclick="sendDm()">Send to chosen people</button></div>`;
+  if (!chatThread) {
+    const lastTeam = S.chat[S.chat.length - 1];
+    let html = `<h2 style="font-size:21px">💬 Chats</h2>
+      <div class="card" style="cursor:pointer" onclick="openThread('team')">
+        <div class="row"><b class="sp">👥 Team 5004</b><span class="badge">Everyone</span></div>
+        <div class="muted small" style="margin-top:4px">${lastTeam ? esc(lastTeam.name) + ': ' + esc(lastTeam.text.slice(0, 60)) : 'Group chat — everyone is in automatically'}</div>
+      </div>`;
+    const sys = threadMessages('system');
+    if (sys.length) html += `<div class="card" style="cursor:pointer" onclick="openThread('system')">
+        <div class="row"><b class="sp">⚙️ Store 5004 Team Hub</b></div>
+        <div class="muted small" style="margin-top:4px">${esc(sys[sys.length-1].text.slice(0, 60))}</div></div>`;
+    html += S.users.filter(u => u.id !== me().id).map(u => {
+      const msgs = threadMessages(u.id);
+      const last = msgs[msgs.length - 1];
+      return `<div class="card" style="cursor:pointer" onclick="openThread('${u.id}')">
+        <div class="row"><b class="sp"><span class="polo-dot ${u.role==='manager'?'polo-grey':'polo-red'}"></span>${esc(u.name)}</b>${poloBadge(u)}</div>
+        <div class="muted small" style="margin-top:4px">${last ? (last.kind==='reminder' ? '📌 ' : '') + esc(last.text.slice(0, 60)) : 'Tap to message privately'}</div>
+      </div>`;
+    }).join('');
+    return html;
   }
-  if (dms.length) {
-    html += `<h3 style="margin:14px 0 8px">✉️ Private messages</h3>` + dms.map(m => {
+  if (chatThread === 'team') {
+    return `<div class="row" style="margin-bottom:10px">
+        <button class="btn grey small-btn" onclick="openThread(null)">← Chats</button>
+        <b class="sp" style="font-size:19px">👥 Team 5004</b><span class="badge">Everyone</span></div>
+      <div id="chatBox">` + (S.chat.length ? S.chat.map(m => `<div class="msg ${m.userId===me().id?'mine':''}">
+        <div class="who"><span class="polo-dot ${m.role==='manager'?'polo-grey':'polo-red'}"></span>${esc(m.name)} · ${fmtTime(m.ts)}</div>
+        <div style="white-space:pre-wrap">${esc(m.text)}</div></div>`).join('')
+        : `<div class="card empty"><span class="ic">💬</span>No messages yet — say hi to the team!</div>`) + `</div>`;
+  }
+  const other = chatThread === 'system' ? { name: 'Store 5004 Team Hub' } : (S.users.find(u => u.id === chatThread) || { name: 'Chat' });
+  const msgs = threadMessages(chatThread);
+  return `<div class="row" style="margin-bottom:10px">
+      <button class="btn grey small-btn" onclick="openThread(null)">← Chats</button>
+      <b class="sp" style="font-size:19px">${esc(other.name)}</b>${other.id ? poloBadge(other) : ''}</div>
+    ${isSM() && chatThread !== 'system' ? `<label class="row" style="gap:8px;margin-bottom:10px"><input type="checkbox" id="dmReminder" style="width:20px;height:20px"> 📌 Send as private reminder</label>` : ''}
+    <div id="chatBox">` + (msgs.length ? msgs.map(m => {
       const done = (m.doneBy || []).includes(me().id);
       return `<div class="msg ${m.fromId===me().id?'mine':''}">
-        <div class="who">${m.kind==='reminder' ? '📌 Private reminder · ' : ''}${esc(m.fromName)} · ${fmtTime(m.ts)}${m.fromId===me().id && m.toIds ? ' · to ' + m.toIds.map(uid => esc((S.users.find(u=>u.id===uid)||{}).name||'')).join(', ') : ''}</div>
+        <div class="who">${m.kind==='reminder' ? '📌 Private reminder · ' : ''}${esc(m.fromName)} · ${fmtTime(m.ts)}</div>
         <div style="white-space:pre-wrap;${done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(m.text)}</div>
         ${m.kind==='reminder' && m.fromId!==me().id ? `<button class="btn grey small-btn" style="margin-top:8px" onclick="act('/api/dm/toggle',{id:'${m.id}'})">${done ? '↩️ Not done' : '✅ Done'}</button>` : ''}
-        ${m.fromId!==me().id && m.fromId!=='system' ? `<button class="btn grey small-btn" style="margin-top:8px" onclick="replyDm('${m.fromId}')">↩️ Reply</button>` : ''}
-      </div>`; }).join('');
-  }
-  if (!S.chat.length) html += `<div class="card empty"><span class="ic">💬</span>No messages yet — say hi to the team!</div>`;
-  else html += `<div id="chatBox">` + S.chat.map(m => `<div class="msg ${m.userId===me().id?'mine':''}">
-      <div class="who"><span class="polo-dot ${m.role==='manager'?'polo-grey':'polo-red'}"></span>${esc(m.name)} · ${fmtTime(m.ts)}</div>
-      <div style="white-space:pre-wrap">${esc(m.text)}</div></div>`).join('') + `</div>`;
-  return html;
-}
-async function sendDm() {
-  const toIds = [...document.querySelectorAll('.dmTo:checked')].map(x => x.value);
-  const text = $('dmText').value.trim();
-  if (!toIds.length) return toast('⚠️ Choose who to send it to.');
-  if (!text) return toast('⚠️ Write a message first.');
-  const kind = (isSM() && $('dmReminder') && $('dmReminder').checked) ? 'reminder' : 'message';
-  await act('/api/dm/send', {toIds, text, kind}, kind === 'reminder' ? '📌 Private reminder sent' : '✉️ Message sent');
-}
-function replyDm(uid) {
-  document.querySelectorAll('.dmTo').forEach(x => { x.checked = x.value === uid; });
-  const t = $('dmText'); if (t) { t.focus(); t.scrollIntoView({behavior:'smooth', block:'center'}); }
+      </div>`; }).join('')
+      : `<div class="card empty"><span class="ic">✉️</span>Private chat with ${esc(other.name)} — only you two see this.</div>`) + `</div>`;
 }
 async function sendChat() {
   const input = $('chatInput');
   const text = input.value.trim();
-  if (!text) return;
+  if (!text || !chatThread) return;
   input.value = '';
-  await act('/api/chat/send', {text});
+  if (chatThread === 'team') { await act('/api/chat/send', {text}); }
+  else if (chatThread !== 'system') {
+    const kind = (isSM() && $('dmReminder') && $('dmReminder').checked) ? 'reminder' : 'message';
+    await act('/api/dm/send', {toIds: [chatThread], text, kind});
+  }
+  window.scrollTo(0, document.body.scrollHeight);
 }
 
 // ---------- more ----------

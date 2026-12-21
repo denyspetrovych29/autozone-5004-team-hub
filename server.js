@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.21-12';
+const APP_VERSION = '2026.12.21-13';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -207,8 +207,8 @@ function notifyAll(exceptUserId, title, body) {
 // Add an entry here with each release; it shows in the News tab automatically.
 // RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
-  { version: '2026.12.21-12', date: 'Dec 21, 2026', title: '✉️ Private messages for everyone',
-    body: 'Everyone can now message each other privately in the Chat tab — pick who gets it, only they see it, and they can reply. The store manager can also send private reminders to chosen people.' },
+  { version: '2026.12.21-12', date: 'Dec 21, 2026', title: '💬 Chats like Instagram',
+    body: 'The Chat tab is now a list of chats: Team 5004 group (everyone is in automatically) plus a private chat with each person. Tap a name to open your thread.' },
   { version: '2026.12.21-7', date: 'Dec 21, 2026', title: '🗂️ 82 more planograms added',
     body: 'The rest of the store planograms (PLUGWIRE to WWA24TCJ) are now in the app — 232 total. Search by POG ID, description or location code.' },
   { version: '2026.12.21-6', date: 'Dec 21, 2026', title: '📍 Multiple pins & aisles per planogram',
