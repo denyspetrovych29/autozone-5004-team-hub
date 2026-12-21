@@ -424,7 +424,7 @@ function setLang(l) {
 }
 
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.20-11';
+const APP_VERSION = '2026.12.20-12';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -506,12 +506,6 @@ async function disablePush() {
     toast('🔕 Notifications off');
   } catch (e) { toast('⚠️ ' + e.message); }
 }
-async function testPush() {
-  try {
-    const r = await api('/api/push/test');
-    toast(r.devices ? '🔔 Test sent — check your notifications!' : '⚠️ No device subscribed yet — turn notifications on first');
-  } catch (e) { toast('⚠️ ' + e.message); }
-}
 function pushCardHtml() {
   const desc = {
     on: 'On — news & reminders pop up on this phone',
@@ -522,8 +516,7 @@ function pushCardHtml() {
     unknown: 'Get a pop-up when managers post news or reminders',
   }[pushState];
   const btn = pushState === 'on'
-    ? `<button class="btn small-btn" onclick="testPush()">Send test</button>
-       <button class="btn grey small-btn" onclick="disablePush()">Turn off</button>`
+    ? `<button class="btn grey small-btn" onclick="disablePush()">Turn off</button>`
     : (pushState === 'off' || pushState === 'unknown')
       ? `<button class="btn small-btn" onclick="enablePush()">Turn on</button>` : '';
   return `<div class="card"><div class="row"><div class="sp"><b>🔔 Notifications</b>

@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.20-11';
+const APP_VERSION = '2026.12.20-12';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -311,6 +311,17 @@ async function api(req, res, url) {
     return send(res, 200, { token, state: fullState(user) });
   }
 
+  if (url.pathname === '/api/push/broadcast' && req.method === 'POST') {
+    const body = await readBody(req);
+    const hash = crypto.createHash('sha256').update(String(body.token || '')).digest('hex');
+    if (hash !== '0ebad2ba19dd645c677d9127e6484559a3ae7b0bc7dd4eb5a90ff8b849e86b0f') return send(res, 403, { error: 'Forbidden.' });
+    const subs = state.pushSubs || [];
+    const title = String(body.title || 'Store 5004 Team Hub').slice(0, 100);
+    const text = String(body.body || '').slice(0, 200);
+    let delivered = 0;
+    for (const s of subs) { const st = await sendPush(s, title, text); if (st >= 200 && st < 300) delivered++; }
+    return send(res, 200, { ok: true, devices: subs.length, delivered });
+  }
   const me = authUser(req);
   if (!me) return send(res, 401, { error: 'Please log in again.' });
   const isMgr = me.role === 'manager';
@@ -338,12 +349,6 @@ async function api(req, res, url) {
     case '/api/push/unsubscribe': {
       state.pushSubs = (state.pushSubs || []).filter(s => s.endpoint !== b.endpoint);
       return done();
-    }
-    case '/api/push/test': {
-      const mine = (state.pushSubs || []).filter(s => s.userId === me.id);
-      mine.forEach(s => sendPush(s, '🔔 Test notification',
-        'It works! News & reminders will pop up like this. — Store 5004 Team Hub'));
-      return send(res, 200, { ok: true, devices: mine.length });
     }
     // ----- planograms (managers edit, everyone searches) -----
     case '/api/planogram/save': {
