@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.20-12';
+const APP_VERSION = '2026.12.20-13';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -312,7 +312,7 @@ async function api(req, res, url) {
   }
 
   if (url.pathname === '/api/push/broadcast' && req.method === 'POST') {
-    const body = await readBody(req);
+    const body = b;
     const hash = crypto.createHash('sha256').update(String(body.token || '')).digest('hex');
     if (hash !== '0ebad2ba19dd645c677d9127e6484559a3ae7b0bc7dd4eb5a90ff8b849e86b0f') return send(res, 403, { error: 'Forbidden.' });
     const subs = state.pushSubs || [];
