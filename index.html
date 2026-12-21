@@ -313,7 +313,7 @@ const ES = {
   'Employee of the Month':'Empleado del Mes','Trophy wall':'Muro de trofeos',
   'Team people':'Personas del equipo','Manager scoreboard':'Marcador de gerentes',
   'Who makes the most changes':'Quién hace más cambios','Store map':'Mapa de la tienda',
-  'Planograms by aisle — full map coming soon':'Planogramas por pasillo — mapa completo pronto',
+  'Aisles, batteries, oil, office & checkout':'Planogramas por pasillo — mapa completo pronto',
   'Log out':'Cerrar sesión','← Back':'← Volver',
   // challenges / witt views
   '+ New challenge':'+ Nuevo desafío','No challenges yet.':'Aún no hay desafíos.','Start one for the team!':'¡Inicia uno para el equipo!',
@@ -424,7 +424,7 @@ function setLang(l) {
 }
 
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.20-13';
+const APP_VERSION = '2026.12.20-14';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -832,7 +832,7 @@ function viewMore() {
   <button class="menu-btn" onclick="goMore('eom')"><span class="ic">🏆</span><span>Employee of the Month<small>${S.eom.current ? esc(S.eom.current.name) + ' · ' + esc(monthName(S.eom.current.month)) : 'Trophy wall'}</small></span></button>
   <button class="menu-btn" onclick="goMore('people')"><span class="ic">👥</span><span>Team people<small>${S.users.length} account${S.users.length===1?'':'s'} · red &amp; grey shirts</small></span></button>
   <button class="menu-btn" onclick="goMore('scoreboard')"><span class="ic">⚪</span><span>Manager scoreboard<small>Who makes the most changes</small></span></button>
-  <button class="menu-btn" onclick="goMore('map')"><span class="ic">🗺️</span><span>Store map<small>Planograms by aisle — full map coming soon</small></span></button>
+  <button class="menu-btn" onclick="goMore('map')"><span class="ic">🗺️</span><span>Store map<small>Aisles, batteries, oil, office & checkout</small></span></button>
   <div class="card"><div class="row"><div class="sp"><b>${esc(me().name)}</b> ${poloBadge(me())}
     <div class="muted small">@${esc(me().username)} · ${me().points} points · ${wittCount(me())} WITTs</div></div>
     <button class="btn grey small-btn" onclick="if(confirm('Log out?'))logout()">Log out</button></div></div>`;
@@ -946,13 +946,21 @@ function viewScoreboard() {
   </div>`;
 }
 
+function zoomMap(img) {
+  img.style.width = img.style.width === '220%' ? '100%' : '220%';
+}
 function viewMap() {
   const byAisle = {};
   S.planograms.forEach(p => { const k = p.aisle ? 'Aisle ' + p.aisle : 'No aisle set'; (byAisle[k] = byAisle[k] || []).push(p); });
   const keys = Object.keys(byAisle).sort();
   return `${backBtn}<h2 style="font-size:21px">🗺️ Store map</h2>
-  <div class="card"><div class="empty"><span class="ic">🗺️</span>
-    <b>Full store map coming soon!</b><br>The store plan is on its way — planograms will be marked right on the map so you can see exactly where everything lives.</div></div>
+  <div class="card" style="padding:8px">
+    <div style="overflow:auto;border-radius:12px;-webkit-overflow-scrolling:touch">
+      <img id="storeMapImg" src="/store-map.png" alt="Store 5004 map"
+        style="width:100%;display:block;transition:width .2s" onclick="zoomMap(this)">
+    </div>
+    <div class="muted small" style="padding:8px 4px 2px">Tap the map to zoom in, tap again to zoom out. Pinch works too.</div>
+  </div>
   ${keys.length ? keys.map(k => `<div class="card"><h3>📍 ${esc(k)}</h3>
     ${byAisle[k].map(p => `<div class="check"><div class="sp"><b>${esc(p.title)}</b>
       <div class="muted small">${[p.bay && 'Bay ' + p.bay, p.side, p.location, p.category].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')}

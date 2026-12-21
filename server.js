@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.20-13';
+const APP_VERSION = '2026.12.20-14';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -197,6 +197,8 @@ function notifyAll(exceptUserId, title, body) {
 // Add an entry here with each release; it shows in the News tab automatically.
 // RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
+  { version: '2026.12.20-14', date: 'Dec 20, 2026', title: '🗺️ Store map',
+    body: 'The real Store 5004 map is in the app — aisles, batteries, oil & oil recycle, office, restrooms and checkout. Find it in More → Store map, tap to zoom.' },
   { version: '2026.12.20-9', date: 'Dec 20, 2026', title: '🆕 System news',
     body: 'This feed! Every app update now shows up here so the whole team can see what changed.' },
   { version: '2026.12.20-8', date: 'Dec 20, 2026', title: '🔔 Phone notifications',
@@ -522,6 +524,7 @@ const STATIC = {
   '/icon.svg': ['icon.svg', 'image/svg+xml'],
   '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
   '/icon-192.png': ['icon-192.png', 'image/png'],
+  '/store-map.png': ['store-map.png', 'image/png'],
   '/icon-512.png': ['icon-512.png', 'image/png'],
   '/icon-maskable-512.png': ['icon-maskable-512.png', 'image/png'],
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
