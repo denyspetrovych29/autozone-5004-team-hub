@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.21-7';
+const APP_VERSION = '2026.12.21-8';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -197,6 +197,8 @@ function notifyAll(exceptUserId, title, body) {
 // Add an entry here with each release; it shows in the News tab automatically.
 // RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
+  { version: '2026.12.21-8', date: 'Dec 21, 2026', title: '📍 Pins placed from the store plan',
+    body: '85 planograms now have map pins worked out from their location codes. Search one and tap Show on map. Managers can still move any pin in Adjust settings.' },
   { version: '2026.12.21-7', date: 'Dec 21, 2026', title: '🗂️ 82 more planograms added',
     body: 'The rest of the store planograms (PLUGWIRE to WWA24TCJ) are now in the app — 232 total. Search by POG ID, description or location code.' },
   { version: '2026.12.21-6', date: 'Dec 21, 2026', title: '📍 Multiple pins & aisles per planogram',
@@ -261,6 +263,29 @@ function seedPlanograms2() {
   }
   state.seededPogs2_20261221 = true;
   if (added) { console.log('Seeded', added, 'more planograms'); }
+  saveState();
+}
+
+
+// Pins derived from location codes on the detailed store plan (Dec 21, 2026)
+const PROPOSED_PINS = [["ADH08SAD", 29.81, 25.45, "5"], ["AIRCOND", 87.62, 69.23, "11"], ["ALIGNMNT", 87.62, 42.83, "11"], ["ALTRNTR", 52.72, 27.41, "7"], ["ARF08SAC", 28.69, 25.45, "4"], ["BEARSEAL", 85.0, 68.68, "11"], ["BELTS", 52.72, 29.2, "6"], ["BRAKHDWE", 64.51, 60.27, "3"], ["BRAKHOSE", 67.46, 60.27, "3"], ["BRAKPADS", 55.67, 62.05, "2"], ["BRAKSHOE", 52.72, 37.41, "5"], ["BTENSION", 52.72, 29.2, "6"], ["BUG24RAD", 19.31, 22.32, "3"], ["CALIPERS", 52.72, 53.84, "3"], ["CAR04SAC", 28.69, 44.2, "4"], ["CLA20TAM", 24.56, 38.84, "4"], ["CLUTCHAC", 87.62, 60.43, "11"], ["CLUTCHES", 87.62, 60.43, "11"], ["COILS", 58.62, 68.48, "2"], ["CROSS04R", 19.31, 22.32, "3"], ["CROSS11M", 33.94, 41.18, "5"], ["CROSSM05", 12.94, 26.79, "1"], ["CROSSM06", 35.06, 36.5, "6"], ["CROSSM08", 14.06, 31.25, "2"], ["CROSSM09", 14.06, 35.71, "2"], ["CROSSM20", 23.44, 33.48, "3"], ["CROSSM24", 14.06, 26.79, "2"], ["CROSSM7T", 14.06, 35.71, "2"], ["CROSSN22", 18.19, 22.32, "2"], ["DRUMS", 67.46, 60.27, "3"], ["ELF08SAC", 18.19, 42.41, "2"], ["ENGMGMT", 61.56, 70.27, "1"], ["ENGPARTS", 64.51, 68.48, "2"], ["EXH08SAC", 40.31, 42.41, "7"], ["FANCLUCH", 83.88, 43.37, "10"], ["FANLRGBX", 90.38, 47.23, "12"], ["FAS04TWG", 33.94, 22.43, "5"], ["FUELFILT", 64.51, 29.2, "6"], ["GEN04TAI", 14.06, 44.64, "2"], ["HEATING", 85.0, 54.62, "11"], ["HELPBKRM", 87.62, 56.03, "11"], ["HLP12SAB", 29.81, 44.2, "5"], ["HOSES", 52.72, 60.27, "3"], ["HUBBRNG", 85.0, 63.06, "11"], ["IGNITION", 67.46, 70.27, "1"], ["INT04SAB", 28.69, 49.55, "4"], ["INTHOSE", 52.72, 62.05, "2"], ["LIC04TAC", 24.56, 22.77, "4"], ["LIT16SAC", 18.19, 29.02, "2"], ["LOCKWORK", 67.46, 68.48, "2"], ["MASTRCYL", 58.62, 37.41, "5"], ["MIR04TAA", 35.06, 27.12, "6"], ["MISCHOSE", 58.62, 60.27, "3"], ["MMOUNTS", 70.4, 43.84, "5"], ["O2SENSR", 61.56, 68.48, "2"], ["OILCAPS", 87.62, 42.83, "11"], ["PER16SAF", 40.31, 29.02, "7"], ["PERFCLAB", 87.62, 47.23, "11"], ["PLUGS", 61.56, 68.48, "2"], ["PSF04RAA", 33.94, 27.12, "5"], ["PSTEER", 83.88, 49.0, "10"], ["PTA20TAM", 33.94, 36.5, "5"], ["RAD04SAB", 29.81, 33.48, "5"], ["RADIATOR", 90.38, 69.23, "12"], ["RELAYCON", 52.72, 62.05, "2"], ["SEC04TBA", 35.06, 22.43, "6"], ["SFG24TAA", 12.94, 22.32, "1"], ["SPT08TAG", 14.06, 37.95, "2"], ["STARTERS", 83.88, 60.25, "10"], ["SWITCHES", 58.62, 70.27, "1"], ["THRTLBDY", 83.88, 68.68, "10"], ["TOL12TAD", 14.06, 26.79, "2"], ["TOW16TBB", 35.06, 38.84, "6"], ["TRANSFIL", 83.88, 63.06, "10"], ["TRJ20SAB", 39.19, 35.71, "6"], ["TSTAT", 83.88, 68.68, "10"], ["UJOINTS", 87.62, 47.23, "11"], ["WATRPUMP", 52.72, 35.62, "6"], ["WFS08SAE", 19.31, 42.41, "3"], ["WHC08SAB", 28.69, 36.16, "4"], ["WHEELHDW", 67.46, 68.48, "2"], ["WHL04SAA", 39.19, 22.32, "6"], ["WIPERS", 19.31, 22.32, "3"], ["WIPMTR", 83.88, 43.37, "10"], ["WWA24TCJ", 23.44, 22.77, "3"]];  // [POG ID, x%, y%, aisle]
+function applyProposedPins() {
+  if (state.pinsFromPlan20261221) return;
+  const byTitle = {};
+  state.planograms.forEach(p => { byTitle[p.title.toUpperCase()] = p; });
+  let added = 0;
+  for (const [pog, x, y, aisle] of PROPOSED_PINS) {
+    const p = byTitle[pog];
+    if (!p) continue;
+    if (Array.isArray(p.pins) && p.pins.length) continue;  // keep pins placed manually
+    if (p.x != null) continue;
+    p.pins = [{ x, y, aisle }];
+    p.x = x; p.y = y;
+    if (!p.aisle) p.aisle = aisle;
+    added++;
+  }
+  state.pinsFromPlan20261221 = true;
+  if (added) console.log('Placed', added, 'pins from store plan');
   saveState();
 }
 
@@ -610,6 +635,7 @@ loadState().then(() => {
     state.planograms.forEach(p => { p.x = null; p.y = null; p.pins = []; });
     state.pinsReset20261221 = true; saveState(); console.log('Pins reset for new map');
   }
+  applyProposedPins();
   migrateWording();
   server.listen(PORT, () => console.log(`AutoZone 5004 Team Hub on :${PORT} storage=${USE_REDIS ? 'upstash' : 'file'} managerCode=${MANAGER_CODE ? 'set' : 'NOT SET'}`));
 }).catch(e => { console.error('Failed to load state:', e); process.exit(1); });
