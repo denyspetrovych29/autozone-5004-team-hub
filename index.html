@@ -360,6 +360,13 @@ const ES = {
   'Ends (optional)':'Termina (opcional)','Start challenge':'Iniciar desafío',
   'e.g. 10 battery WITTs this week':'ej. 10 WITT de batería esta semana',
   'How does the team win it?':'¿Cómo lo gana el equipo?',
+  '🔔 Notifications':'🔔 Notificaciones','Turn on':'Activar','Turn off':'Desactivar',
+  'On — news & reminders pop up on this phone':'Activadas — noticias y recordatorios aparecen en este teléfono',
+  'Get a pop-up when managers post news or reminders':'Recibe un aviso cuando los gerentes publiquen noticias o recordatorios',
+  'Blocked in phone settings — allow notifications for this app to turn them on':'Bloqueadas en los ajustes del teléfono — permite notificaciones para esta app',
+  'On iPhone: first Save as an app (Share → Add to Home Screen), then open the app and turn this on':'En iPhone: primero guarda la app (Compartir → Agregar a pantalla de inicio), ábrela y activa esto',
+  'Not supported on this device/browser':'No compatible con este dispositivo/navegador',
+  "🆕 What's new in the app":'🆕 Novedades de la app','System news':'Noticias del sistema',
   // loader
   'Checking the battery…':'Revisando la batería…','Topping off the oil…':'Completando el aceite…',
   'Swapping the wipers…':'Cambiando los limpiaparabrisas…','Testing the bulbs…':'Probando las bombillas…',
@@ -417,7 +424,7 @@ function setLang(l) {
 }
 
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.20-7';
+const APP_VERSION = '2026.12.20-9';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -450,6 +457,70 @@ function hideLoader() {
   if (!el) return;
   el.classList.add('hide');
   setTimeout(() => el.remove(), 650);
+}
+
+
+// ---------- 🔔 push notifications ----------
+let pushState = 'unknown'; // on | off | blocked | unsupported | needs-install
+async function refreshPushState() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    pushState = isIOS && !isStandalone ? 'needs-install' : 'unsupported';
+    return;
+  }
+  if (Notification.permission === 'denied') { pushState = 'blocked'; return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    pushState = sub ? 'on' : 'off';
+  } catch { pushState = 'off'; }
+}
+function urlB64ToUint8(base64) {
+  const pad = '='.repeat((4 - base64.length % 4) % 4);
+  const raw = atob((base64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+}
+async function enablePush() {
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { toast('🔕 Notifications are blocked — allow them in your phone settings'); await refreshPushState(); render(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    const { publicKey } = await api('/api/push/key');
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlB64ToUint8(publicKey),
+    });
+    await api('/api/push/subscribe', { subscription: sub.toJSON() });
+    pushState = 'on'; render();
+    toast('🔔 Notifications on! News & reminders will pop up on your phone');
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+async function disablePush() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      await api('/api/push/unsubscribe', { endpoint: sub.endpoint });
+      await sub.unsubscribe();
+    }
+    pushState = 'off'; render();
+    toast('🔕 Notifications off');
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+function pushCardHtml() {
+  const desc = {
+    on: 'On — news & reminders pop up on this phone',
+    off: 'Get a pop-up when managers post news or reminders',
+    blocked: 'Blocked in phone settings — allow notifications for this app to turn them on',
+    'needs-install': 'On iPhone: first Save as an app (Share → Add to Home Screen), then open the app and turn this on',
+    unsupported: 'Not supported on this device/browser',
+    unknown: 'Get a pop-up when managers post news or reminders',
+  }[pushState];
+  const btn = pushState === 'on'
+    ? `<button class="btn grey small-btn" onclick="disablePush()">Turn off</button>`
+    : (pushState === 'off' || pushState === 'unknown')
+      ? `<button class="btn small-btn" onclick="enablePush()">Turn on</button>` : '';
+  return `<div class="card"><div class="row"><div class="sp"><b>🔔 Notifications</b>
+    <div class="muted small">${desc}</div></div>${btn}</div></div>`;
 }
 
 // ---------- install as app (iPhone / Android) ----------
@@ -529,7 +600,7 @@ async function logout() {
   token = ''; S = null; localStorage.removeItem('az5004_token');
   location.reload();
 }
-function go(t) { tab = t; if (t !== 'more') moreSection = null; render(); window.scrollTo(0,0); }
+function go(t) { tab = t; if (t === 'more') refreshPushState().then(() => { if (tab === 'more') render(); }); if (t !== 'more') moreSection = null; render(); window.scrollTo(0,0); }
 function goMore(section) { tab = 'more'; moreSection = section; render(); window.scrollTo(0,0); }
 // ---------- render ----------
 function render() {
@@ -713,6 +784,12 @@ function viewNews() {
   <div class="card"><div class="row"><h2 class="sp">📌 Daily reminders</h2>
     ${isMgr() ? `<button class="btn small-btn" onclick="reminderForm()">+ Add reminder</button>` : ''}</div>
     ${remindersCard()}</div>
+  <h2>🆕 What's new in the app</h2>
+  ${(S.systemNews || []).map((n, i) => `<div class="card">
+    <div class="row"><h3 class="sp">${esc(n.title)}</h3>${i === 0 ? '<span class="badge goldb">NEW</span>' : ''}</div>
+    <div>${esc(n.body)}</div>
+    <div class="muted small" style="margin-top:8px">System news · ${esc(n.date)}</div>
+  </div>`).join('')}
   <div class="row"><h2 class="sp">🗞️ Weekly news</h2>
     ${isMgr() ? `<button class="btn small-btn" onclick="newsForm()">+ Post news</button>` : ''}</div>
   ${S.news.length ? S.news.map(newsCard).join('') : `<div class="card empty"><span class="ic">📰</span>No news yet.</div>`}`;
@@ -749,6 +826,7 @@ function viewMore() {
     <div class="muted small">English / Español</div></div>
     <button class="btn ${lang==='en'?'':'grey'} small-btn" onclick="setLang('en')">English</button>
     <button class="btn ${lang==='es'?'':'grey'} small-btn" onclick="setLang('es')">Español</button></div></div>
+  ${pushCardHtml()}
   <button class="menu-btn" onclick="goMore('challenges')"><span class="ic">🎯</span><span>Challenges<small>Join, finish, earn points</small></span></button>
   <button class="menu-btn" onclick="goMore('witt')"><span class="ic">🛠️</span><span>WITT &amp; achievements<small>Your badges and the leaderboard</small></span></button>
   <button class="menu-btn" onclick="goMore('eom')"><span class="ic">🏆</span><span>Employee of the Month<small>${S.eom.current ? esc(S.eom.current.name) + ' · ' + esc(monthName(S.eom.current.month)) : 'Trophy wall'}</small></span></button>
@@ -979,6 +1057,7 @@ async function saveChallenge(idv) {
 // ---------- init & live refresh ----------
 (async function init() {
   renderInstallHints();
+  refreshPushState();
   translateDOM(document.body);
   if ('serviceWorker' in navigator) { try { await navigator.serviceWorker.register('/sw.js'); } catch {} }
   if (token) {

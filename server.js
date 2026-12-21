@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.20-7';
+const APP_VERSION = '2026.12.20-9';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -34,7 +34,7 @@ function seedState() {
       pinned: true, authorName: 'Store 5004', ts: Date.now(),
     }],
     reminders: [], challenges: [], chat: [], activity: [],
-    eom: { current: null, history: [] },
+    eom: { current: null, history: [] }, pushSubs: [], vapid: null,
   };
 }
 
@@ -93,6 +93,129 @@ function saveState() {
   }, 150);
 }
 
+
+// ---------- 🔔 web push notifications (news + reminders) ----------
+// VAPID keys are generated once and kept in the database state; the private
+// key never leaves the server (only the public key is sent to browsers).
+function b64url(buf) { return Buffer.from(buf).toString('base64url'); }
+function ensureVapid() {
+  if (state.vapid && state.vapid.publicKey && state.vapid.privateJwk) return state.vapid;
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const jwk = publicKey.export({ format: 'jwk' });
+  const raw = Buffer.concat([Buffer.from([4]),
+    Buffer.from(jwk.x, 'base64url'), Buffer.from(jwk.y, 'base64url')]);
+  state.vapid = { publicKey: b64url(raw), privateJwk: privateKey.export({ format: 'jwk' }) };
+  saveState();
+  return state.vapid;
+}
+function hkdfExpand(prk, info, len) {
+  let out = Buffer.alloc(0), block = Buffer.alloc(0), counter = 1;
+  while (out.length < len) {
+    block = crypto.createHmac('sha256', prk)
+      .update(Buffer.concat([block, info, Buffer.from([counter++])])).digest();
+    out = Buffer.concat([out, block]);
+  }
+  return out.slice(0, len);
+}
+function hkdf(salt, ikm, info, len) {
+  const prk = crypto.createHmac('sha256', salt).update(ikm).digest();
+  return hkdfExpand(prk, info, len);
+}
+// RFC 8291 aes128gcm payload encryption.
+function encryptPushPayload(sub, payloadText) {
+  const uaPublic = Buffer.from(sub.keys.p256dh, 'base64url');
+  const authSecret = Buffer.from(sub.keys.auth, 'base64url');
+  const ecdh = crypto.createECDH('prime256v1');
+  const asPublic = ecdh.generateKeys();
+  const shared = ecdh.computeSecret(uaPublic);
+  const prk = crypto.createHmac('sha256', authSecret).update(shared).digest();
+  const keyInfo = Buffer.concat([Buffer.from('WebPush: info\0'), uaPublic, asPublic]);
+  const ikm = hkdfExpand(prk, keyInfo, 32);
+  const salt = crypto.randomBytes(16);
+  const cek = hkdf(salt, ikm, Buffer.from('Content-Encoding: aes128gcm\0'), 16);
+  const nonce = hkdf(salt, ikm, Buffer.from('Content-Encoding: nonce\0'), 12);
+  const plaintext = Buffer.concat([Buffer.from(payloadText, 'utf8'), Buffer.from([2])]);
+  const cipher = crypto.createCipheriv('aes-128-gcm', cek, nonce);
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final(), cipher.getAuthTag()]);
+  const rs = Buffer.alloc(4); rs.writeUInt32BE(4096);
+  return Buffer.concat([salt, rs, Buffer.from([asPublic.length]), asPublic, ciphertext]);
+}
+function vapidJwt(endpoint) {
+  const vapid = ensureVapid();
+  const aud = new URL(endpoint).origin;
+  const header = b64url(JSON.stringify({ typ: 'JWT', alg: 'ES256' }));
+  const claims = b64url(JSON.stringify({
+    aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600,
+    sub: 'mailto:primefixroseville@gmail.com',
+  }));
+  const signingInput = header + '.' + claims;
+  const key = crypto.createPrivateKey({ key: vapid.privateJwk, format: 'jwk' });
+  const sig = crypto.sign('sha256', Buffer.from(signingInput),
+    { key, dsaEncoding: 'ieee-p1363' });
+  return signingInput + '.' + b64url(sig);
+}
+function sendPush(sub, title, body) {
+  return new Promise(resolve => {
+    try {
+      const payload = JSON.stringify({ title, body, url: '/' });
+      const encrypted = encryptPushPayload(sub, payload);
+      const u = new URL(sub.endpoint);
+      const lib = u.protocol === 'http:' ? http : https;
+      const req = lib.request({
+        hostname: u.hostname, port: u.port || undefined,
+        path: u.pathname + u.search, method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Content-Encoding': 'aes128gcm',
+          'Content-Length': encrypted.length,
+          TTL: '86400', Urgency: 'high',
+          Authorization: 'vapid t=' + vapidJwt(sub.endpoint) +
+            ', k=' + ensureVapid().publicKey,
+        },
+      }, res => { res.resume(); res.on('end', () => resolve(res.statusCode)); });
+      req.on('error', () => resolve(0));
+      req.setTimeout(10000, () => { req.destroy(); resolve(0); });
+      req.end(encrypted);
+    } catch (e) { console.error('push failed:', e.message); resolve(0); }
+  });
+}
+// Notify everyone except the person who posted. Dead subscriptions are pruned.
+function notifyAll(exceptUserId, title, body) {
+  const subs = (state.pushSubs || []).filter(s => s.userId !== exceptUserId);
+  if (!subs.length) return;
+  Promise.all(subs.map(async sub => {
+    const status = await sendPush(sub, title, body);
+    if (status === 404 || status === 410) {
+      state.pushSubs = state.pushSubs.filter(s => s.endpoint !== sub.endpoint);
+      saveState();
+    }
+  })).catch(() => {});
+}
+
+
+// ---------- 🆕 system news: every app update, newest first ----------
+// Add an entry here with each release; it shows in the News tab automatically.
+const CHANGELOG = [
+  { version: '2026.12.20-9', date: 'Dec 20, 2026', title: '🆕 System news',
+    body: 'This feed! Every app update now shows up here so the whole team can see what changed.' },
+  { version: '2026.12.20-8', date: 'Dec 20, 2026', title: '🔔 Phone notifications',
+    body: 'Turn on notifications in the More tab and new weekly news + daily reminders pop up on your phone. On iPhone, open the installed app first.' },
+  { version: '2026.12.20-7', date: 'Dec 20, 2026', title: '🌐 English / Español + English dates',
+    body: 'Switch language in the More tab. Dates are always in English for everyone, no matter the phone language.' },
+  { version: '2026.12.20-6', date: 'Dec 20, 2026', title: '👕 Shirts, not polos',
+    body: 'Red shirt = team member, grey shirt = manager. Renamed everywhere.' },
+  { version: '2026.12.20-5', date: 'Dec 20, 2026', title: '🔄 Automatic updates',
+    body: 'The app updates itself within a minute of a new version — no refreshing or reinstalling, ever.' },
+  { version: '2026.12.20-4', date: 'Dec 20, 2026', title: '🔋 Car-parts loading screen',
+    body: 'Bouncing battery, oil, wrench, bulb and wipers while the app loads.' },
+  { version: '2026.12.20-3', date: 'Dec 20, 2026', title: '📱 Save as an app',
+    body: 'Install on iPhone (Safari Share → Add to Home Screen) or Android for a full-screen app with its own icon.' },
+  { version: '2026.12.20-2', date: 'Dec 20, 2026', title: '🌙 Dark theme',
+    body: 'Dark everywhere with the red/orange AutoZone header.' },
+  { version: '2026.12.20-1', date: 'Dec 20, 2026', title: '🎉 Store 5004 Team Hub launched',
+    body: 'Accounts with red/grey shirts, planogram finder, weekly news, daily reminders, challenges, WITT achievements, Employee of the Month, manager scoreboard and team chat.' },
+];
+
 // ---------- helpers ----------
 const id = () => crypto.randomBytes(8).toString('hex');
 const now = () => Date.now();
@@ -144,6 +267,7 @@ function fullState(me) {
     activity: state.activity.slice(-100).reverse(),
     eom: state.eom || { current: null, history: [] },
     wittTypes: WITT_TYPES,
+    systemNews: CHANGELOG,
   };
 }
 
@@ -201,6 +325,21 @@ async function api(req, res, url) {
       delete state.sessions[token]; saveState();
       return send(res, 200, { ok: true });
     }
+    // ----- push notifications -----
+    case '/api/push/key': return send(res, 200, { publicKey: ensureVapid().publicKey });
+    case '/api/push/subscribe': {
+      const sub = b.subscription || {};
+      if (!sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth)
+        return send(res, 400, { error: 'Invalid subscription.' });
+      state.pushSubs = (state.pushSubs || []).filter(s => s.endpoint !== sub.endpoint);
+      state.pushSubs.push({ userId: me.id, endpoint: String(sub.endpoint).slice(0, 1000),
+        keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) }, ts: now() });
+      return done();
+    }
+    case '/api/push/unsubscribe': {
+      state.pushSubs = (state.pushSubs || []).filter(s => s.endpoint !== b.endpoint);
+      return done();
+    }
     // ----- planograms (managers edit, everyone searches) -----
     case '/api/planogram/save': {
       if (!needMgr()) return;
@@ -239,7 +378,7 @@ async function api(req, res, url) {
       if (!title || !body) return send(res, 400, { error: 'News needs a title and text.' });
       const existing = b.id && state.news.find(n => n.id === b.id);
       if (existing) { Object.assign(existing, { title, body, pinned: !!b.pinned }); logChange(me, 'Updated news', title); }
-      else { state.news.push({ id: id(), title, body, pinned: !!b.pinned, authorName: me.name, ts: now() }); logChange(me, 'Posted news', title); }
+      else { state.news.push({ id: id(), title, body, pinned: !!b.pinned, authorName: me.name, ts: now() }); logChange(me, 'Posted news', title); notifyAll(me.id, '📰 ' + title, body.slice(0, 140)); }
       return done();
     }
     case '/api/news/delete': {
@@ -256,6 +395,7 @@ async function api(req, res, url) {
       if (!text) return send(res, 400, { error: 'Write the reminder first.' });
       state.reminders.push({ id: id(), text, date: clean(b.date, 20), authorName: me.name, ts: now() });
       logChange(me, 'Posted reminder', text.slice(0, 60));
+      notifyAll(me.id, '📌 Daily reminder', text.slice(0, 140));
       return done();
     }
     case '/api/reminder/delete': {
