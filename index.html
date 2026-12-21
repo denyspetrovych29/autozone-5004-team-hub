@@ -6,6 +6,11 @@
 <title>Store 5004 Team Hub</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="5004 Hub">
 <meta name="theme-color" content="#101013">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -115,7 +120,7 @@ nav button.on{color:var(--red)}
 </header>
 
 <!-- AUTH -->
-<div id="authView" class="auth-wrap">
+<div id="authView" class="auth-wrap"><div id="installHintAuth"></div>
   <div class="card" style="margin-top:8px">
     <h2 style="font-size:20px">👋 Welcome, team!</h2>
     <p class="muted" style="margin-top:0">Planograms, daily reminders, weekly news, challenges, WITT achievements and team chat — for AutoZone Store 5004.</p>
@@ -214,6 +219,39 @@ function thisMonth() { const d = new Date(); return d.getFullYear() + '-' + Stri
 function wittCount(u, since) { return (u.witt||[]).filter(w => !since || w.ts >= since).length; }
 function challengesDone(u) { return S.challenges.filter(c => c.participants && c.participants[u.id] && c.participants[u.id].done).length; }
 function eomWins(u) { return (S.eom.history||[]).filter(h => h.userId === u.id).length; }
+
+
+// ---------- install as app (iPhone / Android) ----------
+const isStandalone = window.navigator.standalone === true ||
+  window.matchMedia('(display-mode: standalone)').matches;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; renderInstallHints(); });
+function installHintHtml() {
+  if (isStandalone || localStorage.getItem('az5004_install_dismissed')) return '';
+  if (deferredInstall) return `<div class="card" style="border:2px solid var(--orange)">
+    <div class="row"><div class="sp"><b>📱 Install the 5004 Hub app</b>
+    <div class="muted small">Full screen, home screen icon, one tap to open.</div></div>
+    <button class="btn small-btn" onclick="installApp()">Install</button>
+    <button class="btn grey small-btn" onclick="dismissInstall()">✕</button></div></div>`;
+  if (isIOS) return `<div class="card" style="border:2px solid var(--orange)">
+    <div class="row"><div class="sp"><b>📱 Save as an app on your iPhone</b>
+    <div class="muted small">Tap <b>Share</b> ⬆️ at the bottom of Safari → <b>Add to Home Screen</b> → <b>Add</b>. Then it opens full screen like a real app.</div></div>
+    <button class="btn grey small-btn" onclick="dismissInstall()">✕</button></div></div>`;
+  return '';
+}
+function renderInstallHints() {
+  const el = $('installHintAuth');
+  if (el) el.innerHTML = installHintHtml();
+  if (S && tab === 'home') render();
+}
+function dismissInstall() { localStorage.setItem('az5004_install_dismissed', '1'); renderInstallHints(); }
+async function installApp() {
+  if (!deferredInstall) return;
+  deferredInstall.prompt();
+  await deferredInstall.userChoice;
+  deferredInstall = null; renderInstallHints();
+}
 
 // ---------- auth ----------
 function authMode(m) {
@@ -345,7 +383,7 @@ function achProgress(count, table, label) {
 function viewHome() {
   const myWitt = wittCount(me());
   const activeChal = S.challenges.slice(0, 3);
-  return `
+  return `${installHintHtml()}
   <h2 style="font-size:21px">Hi ${esc(me().name)}! ${isMgr() ? '⚪' : '🔴'}</h2>
   ${eomCard()}
   <div class="card"><div class="row"><h2 class="sp">📌 Daily reminders</h2>
@@ -701,6 +739,8 @@ async function saveChallenge(idv) {
 
 // ---------- init & live refresh ----------
 (async function init() {
+  renderInstallHints();
+  if ('serviceWorker' in navigator) { try { await navigator.serviceWorker.register('/sw.js'); } catch {} }
   if (token) {
     try { await api('/api/state'); enterApp(); }
     catch { token = ''; localStorage.removeItem('az5004_token'); }
