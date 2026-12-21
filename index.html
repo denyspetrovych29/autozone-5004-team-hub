@@ -168,17 +168,17 @@ nav button.on{color:var(--red)}
     <div id="regFields" class="hidden">
       <label>Your name</label>
       <input type="text" id="regName" placeholder="e.g. Denys" autocomplete="name">
-      <label>Choose your polo shirt</label>
+      <label>Choose your shirt</label>
       <div class="polo-pick">
         <button type="button" class="polo-card sel-red" id="poloRed" onclick="pickPolo('red')">
-          <div class="shirt">🔴👕</div>Red polo<br><span class="muted small">Team member</span>
+          <div class="shirt">🔴👕</div>Red shirt<br><span class="muted small">Team member</span>
         </button>
         <button type="button" class="polo-card" id="poloGrey" onclick="pickPolo('grey')">
-          <div class="shirt">⚪👕</div>Grey polo<br><span class="muted small">Manager</span>
+          <div class="shirt">⚪👕</div>Grey shirt<br><span class="muted small">Manager</span>
         </button>
       </div>
       <div id="mgrCodeWrap" class="hidden">
-        <label>Manager code (grey polo only)</label>
+        <label>Manager code (grey shirt only)</label>
         <input type="text" id="regMgrCode" placeholder="Ask a manager for the code" autocapitalize="characters">
       </div>
     </div>
@@ -187,7 +187,7 @@ nav button.on{color:var(--red)}
     <label>Password</label>
     <input type="password" id="authPass" placeholder="password" autocomplete="current-password">
     <button class="btn" style="width:100%" id="authBtn" onclick="submitAuth()">Log in</button>
-    <p class="muted small" style="text-align:center;margin-bottom:0">First time? Tap <b>Create account</b> and pick your polo colour.</p>
+    <p class="muted small" style="text-align:center;margin-bottom:0">First time? Tap <b>Create account</b> and pick your shirt colour.</p>
   </div>
 </div>
 
@@ -260,7 +260,7 @@ function eomWins(u) { return (S.eom.history||[]).filter(h => h.userId === u.id).
 
 
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.20-5';
+const APP_VERSION = '2026.12.20-6';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -403,7 +403,7 @@ function eomCard() {
   }
   if (isMgr() && needsPick) {
     html += `<div class="card" style="border:2px solid var(--gold)"><h3>🏆 ${nearEnd ? 'Month-end is almost here!' : 'Employee of the Month'}</h3>
-      <p class="muted" style="margin:0 0 10px">Managers: choose a red-polo team member for <b>${esc(monthName(thisMonth()))}</b> before the month ends.</p>
+      <p class="muted" style="margin:0 0 10px">Managers: choose a red-shirt team member for <b>${esc(monthName(thisMonth()))}</b> before the month ends.</p>
       <button class="btn small-btn" onclick="goMore('eom')">Choose Employee of the Month</button></div>`;
   }
   return html;
@@ -588,7 +588,7 @@ function viewMore() {
   <button class="menu-btn" onclick="goMore('challenges')"><span class="ic">🎯</span><span>Challenges<small>Join, finish, earn points</small></span></button>
   <button class="menu-btn" onclick="goMore('witt')"><span class="ic">🛠️</span><span>WITT &amp; achievements<small>Your badges and the leaderboard</small></span></button>
   <button class="menu-btn" onclick="goMore('eom')"><span class="ic">🏆</span><span>Employee of the Month<small>${S.eom.current ? esc(S.eom.current.name) + ' · ' + esc(monthName(S.eom.current.month)) : 'Trophy wall'}</small></span></button>
-  <button class="menu-btn" onclick="goMore('people')"><span class="ic">👥</span><span>Team people<small>${S.users.length} account${S.users.length===1?'':'s'} · red &amp; grey polos</small></span></button>
+  <button class="menu-btn" onclick="goMore('people')"><span class="ic">👥</span><span>Team people<small>${S.users.length} account${S.users.length===1?'':'s'} · red &amp; grey shirts</small></span></button>
   <button class="menu-btn" onclick="goMore('scoreboard')"><span class="ic">⚪</span><span>Manager scoreboard<small>Who makes the most changes</small></span></button>
   <button class="menu-btn" onclick="goMore('map')"><span class="ic">🗺️</span><span>Store map<small>Planograms by aisle — full map coming soon</small></span></button>
   <div class="card"><div class="row"><div class="sp"><b>${esc(me().name)}</b> ${poloBadge(me())}
@@ -642,11 +642,11 @@ function viewEom() {
   return `${backBtn}<h2 style="font-size:21px">🏆 Employee of the Month</h2>
   ${eomCard()}
   ${isMgr() ? `<div class="card"><h2>⚪ Managers: choose this month's winner</h2>
-    <p class="muted" style="margin-top:0">Pick a red-polo team member by the end of every month. They get the trophy banner on everyone's home screen.</p>
+    <p class="muted" style="margin-top:0">Pick a red-shirt team member by the end of every month. They get the trophy banner on everyone's home screen.</p>
     <label>Team member</label>
     <select id="eomUser">${workers.length ? workers.map(u =>
       `<option value="${u.id}">${esc(u.name)} — ${wittCount(u)} WITTs · ${u.points} pts</option>`).join('')
-      : '<option value="">No red-polo team members yet</option>'}</select>
+      : '<option value="">No red-shirt team members yet</option>'}</select>
     <label>Month</label><input type="month" id="eomMonth" value="${thisMonth()}">
     <label>Why they won (optional)</label>
     <textarea id="eomNote" placeholder="e.g. Crushed battery WITTs all month and helped every customer with a smile!"></textarea>
@@ -671,11 +671,11 @@ function viewPeople() {
     <div class="sp"><b>${esc(u.name)}</b> ${poloBadge(u)}${eomWins(u) ? ' <span class="badge goldb">🏆×' + eomWins(u) + '</span>' : ''}
       <div class="muted small">@${esc(u.username)} · ${wittCount(u)} WITTs · ${u.points} pts${u.role==='manager' ? ' · ' + u.changes + ' changes' : ''}</div></div>
     ${isMgr() && u.id !== me().id ? `<div class="row">
-      <button class="btn grey small-btn" onclick="if(confirm('Change ${esc(u.name)} to ${u.role==='manager'?'red polo (team member)':'grey polo (manager)'}?'))act('/api/user/role',{id:'${u.id}',role:'${u.role==='manager'?'worker':'manager'}'},'Polo changed')">
+      <button class="btn grey small-btn" onclick="if(confirm('Change ${esc(u.name)} to ${u.role==='manager'?'red shirt (team member)':'grey shirt (manager)'}?'))act('/api/user/role',{id:'${u.id}',role:'${u.role==='manager'?'worker':'manager'}'},'Shirt changed')">
         ${u.role==='manager' ? '→ 🔴' : '→ ⚪'}</button>
       <button class="btn grey small-btn" onclick="if(confirm('Remove ${esc(u.name)} from the team hub? Their account will be deleted.'))act('/api/user/remove',{id:'${u.id}'},'Person removed')">Remove</button></div>` : ''}
   </div>`).join('')}</div>
-  <p class="muted small">🔴 Red polo = team member · ⚪ Grey polo = manager. ${isMgr() ? 'Only managers can remove people or change polos.' : 'Managers can remove people and change polos.'}</p>`;
+  <p class="muted small">🔴 Red shirt = team member · ⚪ Grey shirt = manager. ${isMgr() ? 'Only managers can remove people or change shirts.' : 'Managers can remove people and change shirts.'}</p>`;
 }
 
 function viewScoreboard() {

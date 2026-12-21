@@ -4,7 +4,7 @@
 // Persistence: Upstash Redis REST when UPSTASH_REDIS_REST_URL +
 // UPSTASH_REDIS_REST_TOKEN are set (survives restarts/redeploys),
 // otherwise data.json next to this file (local testing).
-// Manager (grey polo) registration requires MANAGER_CODE from the env —
+// Manager (grey shirt) registration requires MANAGER_CODE from the env —
 // fail closed: no default code in source.
 'use strict';
 const http = require('http');
@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.20-5';
+const APP_VERSION = '2026.12.20-6';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -30,7 +30,7 @@ function seedState() {
     users: [], sessions: {}, planograms: [],
     news: [{
       id: 'seed-welcome', title: 'Welcome to the Store 5004 Team Hub! 🔴⚪',
-      body: 'Find planograms fast, check daily reminders and weekly news, log your WITTs to earn achievements, and chat with the team — all in one place.\n\nManagers (grey polo) can add planograms, post news and reminders, and start challenges. Store map with marked planogram locations is coming soon!',
+      body: 'Find planograms fast, check daily reminders and weekly news, log your WITTs to earn achievements, and chat with the team — all in one place.\n\nManagers (grey shirt) can add planograms, post news and reminders, and start challenges. Store map with marked planogram locations is coming soon!',
       pinned: true, authorName: 'Store 5004', ts: Date.now(),
     }],
     reminders: [], challenges: [], chat: [], activity: [],
@@ -73,6 +73,13 @@ async function loadState() {
   } else console.log('Starting fresh (local file storage).');
 }
 
+function migrateWording() {
+  // Polo -> shirt rename (2026-12-20): fix wording already saved in the DB.
+  (state.news || []).forEach(n => {
+    n.title = String(n.title || '').replace(/polo/gi, 'shirt');
+    n.body = String(n.body || '').replace(/grey polo/gi, 'grey shirt').replace(/red polo/gi, 'red shirt');
+  });
+}
 function saveState() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -158,7 +165,7 @@ async function api(req, res, url) {
     if (polo === 'grey') {
       if (!MANAGER_CODE) return send(res, 403, { error: 'Manager signup is not set up yet. Ask Denys.' });
       if (clean(b.managerCode, 60).toUpperCase() !== MANAGER_CODE.toUpperCase())
-        return send(res, 403, { error: 'Wrong manager code. Grey polo is for managers only — ask a manager for the code, or pick the red polo.' });
+        return send(res, 403, { error: 'Wrong manager code. Grey shirt is for managers only — ask a manager for the code, or pick the red shirt.' });
       role = 'manager';
     }
     const salt = crypto.randomBytes(8).toString('hex');
@@ -184,7 +191,7 @@ async function api(req, res, url) {
   const me = authUser(req);
   if (!me) return send(res, 401, { error: 'Please log in again.' });
   const isMgr = me.role === 'manager';
-  const needMgr = () => { if (!isMgr) send(res, 403, { error: 'Only managers (grey polo) can do that.' }); return isMgr; };
+  const needMgr = () => { if (!isMgr) send(res, 403, { error: 'Only managers (grey shirt) can do that.' }); return isMgr; };
   const done = () => { saveState(); send(res, 200, { state: fullState(me) }); };
 
   switch (route) {
@@ -317,7 +324,7 @@ async function api(req, res, url) {
       if (state.chat.length > 1000) state.chat = state.chat.slice(-1000);
       return done();
     }
-    // ----- people (managers remove / change polo) -----
+    // ----- people (managers remove / change shirt) -----
     case '/api/user/remove': {
       if (!needMgr()) return;
       if (b.id === me.id) return send(res, 400, { error: "You can't remove yourself." });
@@ -330,7 +337,7 @@ async function api(req, res, url) {
     }
     case '/api/user/role': {
       if (!needMgr()) return;
-      if (b.id === me.id) return send(res, 400, { error: "You can't change your own polo." });
+      if (b.id === me.id) return send(res, 400, { error: "You can't change your own shirt." });
       const target = state.users.find(u => u.id === b.id);
       if (!target) return send(res, 404, { error: 'Person not found.' });
       target.role = b.role === 'manager' ? 'manager' : 'worker';
@@ -342,7 +349,7 @@ async function api(req, res, url) {
       if (!needMgr()) return;
       const target = state.users.find(u => u.id === b.id);
       if (!target) return send(res, 404, { error: 'Person not found.' });
-      if (target.role === 'manager') return send(res, 400, { error: 'Employee of the Month is for a red-polo team member — pick a worker.' });
+      if (target.role === 'manager') return send(res, 400, { error: 'Employee of the Month is for a red-shirt team member — pick a worker.' });
       const month = /^\d{4}-\d{2}$/.test(clean(b.month, 7)) ? clean(b.month, 7) : new Date().toISOString().slice(0, 7);
       state.eom = state.eom || { current: null, history: [] };
       const entry = { userId: target.id, name: target.name, month, note: clean(b.note, 500), chosenBy: me.name, ts: now() };
@@ -390,5 +397,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 loadState().then(() => {
+  migrateWording();
   server.listen(PORT, () => console.log(`AutoZone 5004 Team Hub on :${PORT} storage=${USE_REDIS ? 'upstash' : 'file'} managerCode=${MANAGER_CODE ? 'set' : 'NOT SET'}`));
 }).catch(e => { console.error('Failed to load state:', e); process.exit(1); });
