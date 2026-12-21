@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.20-14';
+const APP_VERSION = '2026.12.20-16';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -197,6 +197,8 @@ function notifyAll(exceptUserId, title, body) {
 // Add an entry here with each release; it shows in the News tab automatically.
 // RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
+  { version: '2026.12.20-16', date: 'Dec 20, 2026', title: '📍 Planogram pins on the map',
+    body: 'Managers: when adding a planogram, tap the store map to drop a pin where it lives. Search the planogram and tap Show on map to see its pin.' },
   { version: '2026.12.20-14', date: 'Dec 20, 2026', title: '🗺️ Store map',
     body: 'The real Store 5004 map is in the app — aisles, batteries, oil & oil recycle, office, restrooms and checkout. Find it in More → Store map, tap to zoom.' },
   { version: '2026.12.20-9', date: 'Dec 20, 2026', title: '🆕 System news',
@@ -362,6 +364,8 @@ async function api(req, res, url) {
         title, category: clean(b.category, 60) || 'General',
         aisle: clean(b.aisle, 20), bay: clean(b.bay, 20), side: clean(b.side, 20),
         location: clean(b.location, 120), notes: clean(b.notes, 1000),
+        x: (typeof b.x === 'number' && b.x >= 0 && b.x <= 100) ? Math.round(b.x * 10) / 10 : null,
+        y: (typeof b.y === 'number' && b.y >= 0 && b.y <= 100) ? Math.round(b.y * 10) / 10 : null,
         updatedBy: me.name, updatedAt: now(),
       };
       const existing = b.id && state.planograms.find(p => p.id === b.id);
