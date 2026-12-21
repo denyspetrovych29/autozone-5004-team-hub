@@ -1,0 +1,1 @@
+{"name":"autozone-5004-team-hub","version":"1.0.0","private":true,"description":"AutoZone Store 5004 team hub: planograms, news, reminders, challenges, WITT achievements, employee of the month, team chat","engines":{"node":">=18"},"scripts":{"start":"node server.js"}}

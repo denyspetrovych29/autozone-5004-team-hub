@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Store 5004 Team Hub</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#c8102e">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--red:#d22630;--red2:#a5121c;--orange:#f26522;--dark:#191919;--grey:#5b5b5b;--bg:#f4f4f6;--card:#fff;--line:#e6e6ea;--gold:#f5a623}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--dark);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit;font-size:16px}
+.hidden{display:none!important}
+/* header */
+header{position:sticky;top:0;z-index:20;background:linear-gradient(100deg,var(--red2),var(--red) 55%,var(--orange));color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.hrow{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 auto}
+.logo{font-weight:900;font-style:italic;font-size:22px;letter-spacing:.5px;line-height:1}
+.logo small{display:block;font-style:normal;font-weight:700;font-size:11px;letter-spacing:2.5px;opacity:.92;margin-top:3px}
+.hsp{flex:1}
+.me-chip{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+main{max-width:760px;margin:0 auto;padding:14px 14px 96px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+h2{font-size:17px;margin:2px 0 10px}
+h3{font-size:15px;margin:0 0 6px}
+.muted{color:var(--grey);font-size:13px}
+.small{font-size:12px}
+.btn{display:inline-block;border:0;border-radius:12px;padding:11px 16px;font-size:15px;font-weight:800;background:linear-gradient(100deg,var(--red),var(--orange));color:#fff}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:#fff;color:var(--red);border:2px solid var(--red)}
+.btn.grey{background:#ececf0;color:var(--dark)}
+.btn.small-btn{padding:7px 12px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.55}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+input[type=text],input[type=password],input[type=search],input[type=date],input[type=month],input[type=number],textarea,select{width:100%;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:#fff;margin:5px 0 10px}
+textarea{min-height:84px;resize:vertical}
+label{font-size:13px;font-weight:700;color:var(--grey)}
+.polo-dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:1.5px solid rgba(0,0,0,.18)}
+.polo-red{background:var(--red)} .polo-grey{background:#9a9aa2}
+.badge{display:inline-block;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:#fdecec;color:var(--red2)}
+.badge.greyb{background:#ececf0;color:#444}
+.badge.goldb{background:#fff3d6;color:#8a5b00}
+/* auth */
+.auth-wrap{max-width:430px;margin:0 auto;padding:18px 16px 40px}
+.polo-pick{display:flex;gap:10px;margin:8px 0 12px}
+.polo-card{flex:1;border:2.5px solid var(--line);border-radius:16px;padding:16px 10px;text-align:center;background:#fff;font-weight:800}
+.polo-card .shirt{font-size:40px;line-height:1.1}
+.polo-card.sel-red{border-color:var(--red);background:#fff5f5}
+.polo-card.sel-grey{border-color:#8a8a93;background:#f4f4f6}
+.seg{display:flex;background:#ececf0;border-radius:12px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;font-weight:800;font-size:15px;color:var(--grey)}
+.seg button.on{background:#fff;color:var(--dark);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.err{background:#fdecec;color:var(--red2);border-radius:12px;padding:11px 14px;font-size:14px;font-weight:600;margin-bottom:12px}
+/* bottom nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:8px 2px 7px;font-size:11px;font-weight:700;color:var(--grey)}
+nav button .ic{display:block;font-size:21px;line-height:1.15}
+nav button.on{color:var(--red)}
+/* lists */
+.plano-img{width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin-bottom:10px;background:#eee}
+.chip{display:inline-block;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;margin:0 6px 8px 0}
+.chip.on{background:var(--dark);color:#fff;border-color:var(--dark)}
+.loc{font-weight:800;color:var(--red2)}
+.check{display:flex;gap:11px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.check:last-child{border-bottom:0}
+.box{width:26px;height:26px;flex:0 0 26px;border-radius:8px;border:2px solid #c9c9d1;background:#fff;font-size:16px;line-height:1;color:#fff}
+.box.done{background:var(--red);border-color:var(--red)}
+.done-text{text-decoration:line-through;color:var(--grey)}
+.lb-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lb-row:last-child{border-bottom:0}
+.rank{width:30px;height:30px;flex:0 0 30px;border-radius:50%;background:#ececf0;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px}
+.rank.r1{background:var(--gold);color:#fff}.rank.r2{background:#c0c0c8;color:#fff}.rank.r3{background:#cd7f32;color:#fff}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.ach{border:1.5px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;background:#fff}
+.ach .ic{font-size:30px}
+.ach.locked{opacity:.38;filter:grayscale(1)}
+.ach b{display:block;font-size:12px;margin-top:5px}
+.progress{height:10px;background:#ececf0;border-radius:999px;overflow:hidden;margin:8px 0}
+.progress>div{height:100%;background:linear-gradient(90deg,var(--red),var(--orange));border-radius:999px;transition:width .4s}
+.witt-btns{display:flex;flex-wrap:wrap;gap:8px}
+.witt-btns button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:12px 14px;font-weight:800;font-size:15px}
+.witt-btns button:active{border-color:var(--red);background:#fff5f5}
+.eom-banner{background:linear-gradient(120deg,#2b2b2b,#4a3a10 60%,#8a5b00);color:#fff;border:0}
+.eom-banner .trophy{font-size:44px}
+.menu-btn{display:flex;width:100%;text-align:left;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:10px;font-size:16px;font-weight:800}
+.menu-btn .ic{font-size:24px}
+.menu-btn small{display:block;font-weight:600;color:var(--grey);font-size:13px;margin-top:2px}
+/* chat */
+#chatBox{display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.msg{max-width:82%;padding:9px 13px;border-radius:17px;background:#fff;border:1px solid var(--line);align-self:flex-start}
+.msg.mine{align-self:flex-end;background:linear-gradient(120deg,var(--red),var(--orange));color:#fff;border:0}
+.msg .who{font-size:11px;font-weight:800;opacity:.75;margin-bottom:2px}
+.chat-bar{position:fixed;left:0;right:0;bottom:calc(57px + env(safe-area-inset-bottom));background:var(--bg);padding:8px 14px;z-index:15}
+.chat-bar .inner{max-width:760px;margin:0 auto;display:flex;gap:8px}
+.chat-bar input{margin:0;flex:1}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:640px){.overlay{align-items:center}.sheet{border-radius:20px}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(80px + env(safe-area-inset-bottom));background:var(--dark);color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;font-size:14px;z-index:60;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:92vw;text-align:center}
+.empty{text-align:center;color:var(--grey);padding:22px 10px}
+.empty .ic{font-size:38px;display:block;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="logo">STORE 5004<small>TEAM HUB</small></div>
+    <div class="hsp"></div>
+    <div id="meChip" class="me-chip hidden"></div>
+  </div>
+</header>
+
+<!-- AUTH -->
+<div id="authView" class="auth-wrap">
+  <div class="card" style="margin-top:8px">
+    <h2 style="font-size:20px">👋 Welcome, team!</h2>
+    <p class="muted" style="margin-top:0">Planograms, daily reminders, weekly news, challenges, WITT achievements and team chat — for AutoZone Store 5004.</p>
+    <div class="seg">
+      <button id="segLogin" class="on" onclick="authMode('login')">Log in</button>
+      <button id="segRegister" onclick="authMode('register')">Create account</button>
+    </div>
+    <div id="authErr" class="err hidden"></div>
+    <div id="regFields" class="hidden">
+      <label>Your name</label>
+      <input type="text" id="regName" placeholder="e.g. Denys" autocomplete="name">
+      <label>Choose your polo shirt</label>
+      <div class="polo-pick">
+        <button type="button" class="polo-card sel-red" id="poloRed" onclick="pickPolo('red')">
+          <div class="shirt">🔴👕</div>Red polo<br><span class="muted small">Team member</span>
+        </button>
+        <button type="button" class="polo-card" id="poloGrey" onclick="pickPolo('grey')">
+          <div class="shirt">⚪👕</div>Grey polo<br><span class="muted small">Manager</span>
+        </button>
+      </div>
+      <div id="mgrCodeWrap" class="hidden">
+        <label>Manager code (grey polo only)</label>
+        <input type="text" id="regMgrCode" placeholder="Ask a manager for the code" autocapitalize="characters">
+      </div>
+    </div>
+    <label>Username</label>
+    <input type="text" id="authUser" placeholder="username" autocapitalize="none" autocomplete="username">
+    <label>Password</label>
+    <input type="password" id="authPass" placeholder="password" autocomplete="current-password">
+    <button class="btn" style="width:100%" id="authBtn" onclick="submitAuth()">Log in</button>
+    <p class="muted small" style="text-align:center;margin-bottom:0">First time? Tap <b>Create account</b> and pick your polo colour.</p>
+  </div>
+</div>
+
+<!-- APP -->
+<main id="appView" class="hidden"></main>
+<div id="chatBar" class="chat-bar hidden">
+  <div class="inner">
+    <input type="text" id="chatInput" placeholder="Message the team…" maxlength="1000"
+      onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="btn" onclick="sendChat()">Send</button>
+  </div>
+</div>
+<nav id="bottomNav" class="hidden">
+  <button data-tab="home" onclick="go('home')"><span class="ic">🏠</span>Home</button>
+  <button data-tab="planos" onclick="go('planos')"><span class="ic">🗂️</span>Planograms</button>
+  <button data-tab="news" onclick="go('news')"><span class="ic">📰</span>News</button>
+  <button data-tab="chat" onclick="go('chat')"><span class="ic">💬</span>Chat</button>
+  <button data-tab="more" onclick="go('more')"><span class="ic">⭐</span>More</button>
+</nav>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token = localStorage.getItem('az5004_token') || '';
+let S = null;               // server state
+let tab = 'home';
+let moreSection = null;     // challenges | witt | eom | people | scoreboard | map
+let planoQuery = '', planoCat = 'All';
+let auth = 'login', polo = 'red';
+const WITT_ICONS = {Oil:'🛢️', Battery:'🔋', Wipers:'🌧️', 'Air filter':'💨', Bulbs:'💡', Other:'🛠️'};
+const WITT_ACH = [[1,'First WITT','🛠️'],[5,'Getting Warm','🔧'],[10,'WITT Pro','⭐'],[25,'WITT Star','🌟'],[50,'WITT Machine','🚀'],[100,'Century Club','💯'],[250,'WITT Legend','🏆'],[500,'Hall of Fame','👑']];
+const CHAL_ACH = [[1,'First Challenge','🎯'],[3,'On a Roll','🔥'],[5,'Challenge Champ','🏅'],[10,'Unstoppable','⚡']];
+const MGR_ACH = [[1,'First Change','✏️'],[5,'Getting Started','📋'],[10,'Store Builder','🧱'],[25,'Change Maker','🚀'],[50,'Top Manager','🏆'],[100,'Store Legend','👑']];
+
+async function api(route, body) {
+  const r = await fetch(route, {method:'POST', headers:{'Content-Type':'application/json', ...(token?{Authorization:'Bearer '+token}:{})}, body: JSON.stringify(body||{})});
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) throw new Error(j.error || 'Something went wrong');
+  if (j.state) { S = j.state; }
+  return j;
+}
+function toast(msg) {
+  $('toastRoot').innerHTML = '<div class="toast">' + esc(msg) + '</div>';
+  setTimeout(()=> $('toastRoot').innerHTML = '', 3200);
+}
+async function act(route, body, okMsg) {
+  try { await api(route, body); render(); if (okMsg) toast(okMsg); }
+  catch (e) { toast('⚠️ ' + e.message); }
+}
+const me = () => S.me;
+const isMgr = () => me().role === 'manager';
+const poloBadge = u => u.role === 'manager'
+  ? '<span class="badge greyb"><span class="polo-dot polo-grey"></span>Manager</span>'
+  : '<span class="badge"><span class="polo-dot polo-red"></span>Team</span>';
+function fmtDate(ts) { return new Date(ts).toLocaleDateString([], {month:'short', day:'numeric'}); }
+function fmtTime(ts) { return new Date(ts).toLocaleString([], {month:'short', day:'numeric', hour:'numeric', minute:'2-digit'}); }
+function monthName(ym) {
+  const [y,m] = ym.split('-').map(Number);
+  return new Date(y, m-1, 1).toLocaleDateString([], {month:'long', year:'numeric'});
+}
+function thisMonth() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+function wittCount(u, since) { return (u.witt||[]).filter(w => !since || w.ts >= since).length; }
+function challengesDone(u) { return S.challenges.filter(c => c.participants && c.participants[u.id] && c.participants[u.id].done).length; }
+function eomWins(u) { return (S.eom.history||[]).filter(h => h.userId === u.id).length; }
+
+// ---------- auth ----------
+function authMode(m) {
+  auth = m;
+  $('segLogin').classList.toggle('on', m==='login');
+  $('segRegister').classList.toggle('on', m==='register');
+  $('regFields').classList.toggle('hidden', m!=='register');
+  $('authBtn').textContent = m==='login' ? 'Log in' : 'Create my account';
+  $('authErr').classList.add('hidden');
+}
+function pickPolo(p) {
+  polo = p;
+  $('poloRed').classList.toggle('sel-red', p==='red');
+  $('poloGrey').classList.toggle('sel-grey', p==='grey');
+  $('mgrCodeWrap').classList.toggle('hidden', p!=='grey');
+}
+async function submitAuth() {
+  const err = $('authErr'); err.classList.add('hidden');
+  $('authBtn').disabled = true;
+  try {
+    let j;
+    if (auth === 'register') {
+      j = await api('/api/register', {name: $('regName').value, username: $('authUser').value,
+        password: $('authPass').value, polo, managerCode: $('regMgrCode').value});
+    } else {
+      j = await api('/api/login', {username: $('authUser').value, password: $('authPass').value});
+    }
+    token = j.token; localStorage.setItem('az5004_token', token);
+    enterApp();
+    toast('Welcome' + (auth==='register' ? ' to the team' : ' back') + ', ' + me().name + '! ' + (isMgr() ? '⚪' : '🔴'));
+  } catch (e) {
+    err.textContent = e.message; err.classList.remove('hidden');
+  } finally { $('authBtn').disabled = false; }
+}
+function enterApp() {
+  $('authView').classList.add('hidden');
+  $('appView').classList.remove('hidden');
+  $('bottomNav').classList.remove('hidden');
+  $('meChip').classList.remove('hidden');
+  render();
+}
+async function logout() {
+  try { await api('/api/logout'); } catch {}
+  token = ''; S = null; localStorage.removeItem('az5004_token');
+  location.reload();
+}
+function go(t) { tab = t; if (t !== 'more') moreSection = null; render(); window.scrollTo(0,0); }
+function goMore(section) { tab = 'more'; moreSection = section; render(); window.scrollTo(0,0); }
+// ---------- render ----------
+function render() {
+  if (!S) return;
+  $('meChip').innerHTML = '<span class="polo-dot ' + (isMgr() ? 'polo-grey' : 'polo-red') + '"></span>' + esc(me().name);
+  document.querySelectorAll('#bottomNav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('chatBar').classList.toggle('hidden', tab !== 'chat');
+  const v = $('appView');
+  if (tab === 'home') v.innerHTML = viewHome();
+  else if (tab === 'planos') v.innerHTML = viewPlanos();
+  else if (tab === 'news') v.innerHTML = viewNews();
+  else if (tab === 'chat') { v.innerHTML = viewChat(); window.scrollTo(0, document.body.scrollHeight); }
+  else v.innerHTML = viewMore();
+}
+
+function eomCard() {
+  const cur = S.eom.current;
+  const needsPick = !cur || cur.month !== thisMonth();
+  const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth()+1, 0).getDate();
+  const nearEnd = new Date().getDate() >= daysInMonth - 6;
+  let html = '';
+  if (cur) {
+    html += `<div class="card eom-banner"><div class="row"><div class="trophy">🏆</div><div>
+      <div class="small" style="letter-spacing:2px;font-weight:800;opacity:.85">EMPLOYEE OF THE MONTH · ${esc(monthName(cur.month).toUpperCase())}</div>
+      <div style="font-size:24px;font-weight:900">${esc(cur.name)}</div>
+      ${cur.note ? `<div style="opacity:.92">${esc(cur.note)}</div>` : ''}
+      <div class="small" style="opacity:.75">Chosen by ${esc(cur.chosenBy)}</div></div></div></div>`;
+  }
+  if (isMgr() && needsPick) {
+    html += `<div class="card" style="border:2px solid var(--gold)"><h3>🏆 ${nearEnd ? 'Month-end is almost here!' : 'Employee of the Month'}</h3>
+      <p class="muted" style="margin:0 0 10px">Managers: choose a red-polo team member for <b>${esc(monthName(thisMonth()))}</b> before the month ends.</p>
+      <button class="btn small-btn" onclick="goMore('eom')">Choose Employee of the Month</button></div>`;
+  }
+  return html;
+}
+
+function remindersCard(limit) {
+  const list = limit ? S.reminders.slice(0, limit) : S.reminders;
+  if (!list.length) return `<div class="empty"><span class="ic">📌</span>No reminders right now.${isMgr() ? '<br>Add one for the team!' : ''}</div>`;
+  return list.map(r => {
+    const done = (me().reminderDone||[]).includes(r.id);
+    return `<div class="check">
+      <button class="box ${done?'done':''}" onclick="act('/api/reminder/toggle',{id:'${r.id}'})">${done?'✓':''}</button>
+      <div class="sp"><div class="${done?'done-text':''}" style="font-weight:600">${esc(r.text)}</div>
+      <div class="muted small">${r.date ? '📅 ' + esc(r.date) + ' · ' : ''}${esc(r.authorName)} · ${fmtDate(r.ts)}</div></div>
+      ${isMgr() ? `<button class="btn grey small-btn" onclick="if(confirm('Remove this reminder?'))act('/api/reminder/delete',{id:'${r.id}'},'Reminder removed')">✕</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function newsCard(n) {
+  return `<div class="card">
+    <div class="row"><h3 class="sp">${n.pinned ? '📌 ' : ''}${esc(n.title)}</h3>
+    ${isMgr() ? `<button class="btn grey small-btn" onclick="newsForm('${n.id}')">Edit</button>
+    <button class="btn grey small-btn" onclick="if(confirm('Delete this news post?'))act('/api/news/delete',{id:'${n.id}'},'News deleted')">✕</button>` : ''}</div>
+    <div style="white-space:pre-wrap">${esc(n.body)}</div>
+    <div class="muted small" style="margin-top:8px">${esc(n.authorName)} · ${fmtTime(n.ts)}</div>
+  </div>`;
+}
+
+function wittLeaderboard(since, limit) {
+  const rows = [...S.users].map(u => ({u, n: wittCount(u, since)}))
+    .sort((a,b) => b.n - a.n).slice(0, limit || 10);
+  if (!rows.length || rows[0].n === 0) return `<div class="empty"><span class="ic">🛠️</span>No WITTs logged yet — be the first!</div>`;
+  return rows.map((r,i) => `<div class="lb-row">
+    <div class="rank ${i<3?'r'+(i+1):''}">${i+1}</div>
+    <div class="sp"><b>${esc(r.u.name)}</b> ${poloBadge(r.u)}${eomWins(r.u) ? ' <span class="badge goldb">🏆×' + eomWins(r.u) + '</span>' : ''}</div>
+    <b>${r.n}</b><span class="muted small">WITT</span></div>`).join('');
+}
+
+function nextAch(count, table) { return table.find(([n]) => count < n) || null; }
+function achProgress(count, table, label) {
+  const nxt = nextAch(count, table);
+  if (!nxt) return `<div class="muted">👑 All ${label} achievements unlocked!</div>`;
+  const prev = [...table].reverse().find(([n]) => count >= n);
+  const from = prev ? prev[0] : 0;
+  const pct = Math.min(100, Math.round((count - from) / (nxt[0] - from) * 100));
+  return `<div class="row"><span class="sp"><b>${count}</b> ${label} — next: ${nxt[2]} <b>${esc(nxt[1])}</b> at ${nxt[0]}</span><span class="muted small">${nxt[0]-count} to go</span></div>
+    <div class="progress"><div style="width:${pct}%"></div></div>`;
+}
+
+function viewHome() {
+  const myWitt = wittCount(me());
+  const activeChal = S.challenges.slice(0, 3);
+  return `
+  <h2 style="font-size:21px">Hi ${esc(me().name)}! ${isMgr() ? '⚪' : '🔴'}</h2>
+  ${eomCard()}
+  <div class="card"><div class="row"><h2 class="sp">📌 Daily reminders</h2>
+    ${isMgr() ? `<button class="btn small-btn" onclick="reminderForm()">+ Add</button>` : ''}</div>
+    ${remindersCard(5)}</div>
+  <div class="card"><h2>🛠️ Log a WITT</h2>
+    <p class="muted" style="margin-top:0">Did a job for a customer? Tap it and earn achievements. You have <b>${myWitt}</b> WITT${myWitt===1?'':'s'} · <b>${me().points}</b> points.</p>
+    <div class="witt-btns">${Object.entries(WITT_ICONS).map(([t,ic]) =>
+      `<button onclick="logWitt('${t}')">${ic} ${t}</button>`).join('')}</div>
+    <div style="margin-top:12px">${achProgress(myWitt, WITT_ACH, 'WITTs')}</div>
+  </div>
+  <div class="card"><div class="row"><h2 class="sp">🗂️ Find a planogram</h2>
+    <button class="btn ghost small-btn" onclick="go('planos')">Search all (${S.planograms.length})</button></div>
+    <input type="search" placeholder="Type a name, category or aisle…" oninput="planoQuery=this.value"
+      onkeydown="if(event.key==='Enter')go('planos')">
+    <p class="muted small" style="margin:0">Press Enter to search.</p></div>
+  ${activeChal.length ? `<div class="card"><div class="row"><h2 class="sp">🎯 Challenges</h2>
+    <button class="btn ghost small-btn" onclick="goMore('challenges')">See all</button></div>
+    ${activeChal.map(challengeRow).join('')}</div>` : ''}
+  <div class="card"><h2>🏅 Top WITT this week</h2>${wittLeaderboard(Date.now() - 7*24*3600*1000, 5)}</div>
+  ${S.news.length ? `<h2 style="margin:16px 2px 10px">📰 Latest news</h2>${newsCard(S.news[0])}` : ''}
+  `;
+}
+
+async function logWitt(type) {
+  const before = wittCount(me());
+  try {
+    await api('/api/witt/log', {type});
+    render();
+    const hit = WITT_ACH.find(([n]) => n === before + 1);
+    toast(hit ? `🎉 Achievement unlocked: ${hit[2]} ${hit[1]}!` : `${WITT_ICONS[type]} ${type} WITT logged! +5 points`);
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+
+function challengeRow(c) {
+  const p = c.participants && c.participants[me().id];
+  const joined = Object.keys(c.participants || {}).length;
+  const doneN = Object.values(c.participants || {}).filter(x => x.done).length;
+  return `<div class="check"><div class="sp">
+    <b>${esc(c.title)}</b> <span class="badge goldb">+${c.points} pts</span>
+    ${c.desc ? `<div class="muted">${esc(c.desc)}</div>` : ''}
+    <div class="muted small">${joined} joined · ${doneN} finished${c.endsAt ? ' · ends ' + esc(c.endsAt) : ''} · by ${esc(c.authorName)}</div></div>
+    ${p && p.done ? '<span class="badge">✅ Done</span>'
+      : p ? `<button class="btn small-btn" onclick="act('/api/challenge/complete',{id:'${c.id}'},'🎉 Challenge complete! +${c.points} points')">I did it!</button>`
+      : `<button class="btn ghost small-btn" onclick="act('/api/challenge/join',{id:'${c.id}'},'You joined the challenge!')">Join</button>`}
+  </div>`;
+}
+
+// ---------- planograms ----------
+function viewPlanos() {
+  const cats = ['All', ...new Set(S.planograms.map(p => p.category || 'General'))];
+  const q = planoQuery.toLowerCase();
+  const list = S.planograms.filter(p =>
+    (planoCat === 'All' || p.category === planoCat) &&
+    (!q || [p.title, p.category, p.aisle, p.bay, p.location, p.notes].join(' ').toLowerCase().includes(q)));
+  return `
+  <div class="row"><h2 class="sp" style="font-size:21px">🗂️ Planograms</h2>
+    ${isMgr() ? `<button class="btn small-btn" onclick="planoForm()">+ Add planogram</button>` : ''}</div>
+  <input type="search" id="planoSearch" placeholder="🔍 Search name, category, aisle…" value="${esc(planoQuery)}"
+    oninput="planoQuery=this.value;refreshPlanoList()">
+  <div>${cats.map(c => `<button class="chip ${planoCat===c?'on':''}" onclick="planoCat='${esc(c)}';render()">${esc(c)}</button>`).join('')}</div>
+  <div id="planoList">${planoListHtml(list)}</div>
+  <div class="card"><h3>🗺️ Store map</h3>
+    <p class="muted" style="margin:0">The store plan with marked planogram locations is coming soon. Every planogram already shows its aisle &amp; bay below.</p>
+    <button class="btn ghost small-btn" style="margin-top:10px" onclick="goMore('map')">See by aisle</button></div>`;
+}
+function planoListHtml(list) {
+  if (!S.planograms.length) return `<div class="card empty"><span class="ic">🗂️</span>No planograms yet.${isMgr() ? '<br>Tap <b>+ Add planogram</b> to add the first one.' : '<br>Managers will add them here.'}</div>`;
+  if (!list.length) return `<div class="card empty"><span class="ic">🔍</span>Nothing matches that search.</div>`;
+  return list.map(p => `<div class="card">
+    ${p.image ? `<img class="plano-img" src="${p.image}" alt="">` : ''}
+    <div class="row"><h3 class="sp">${esc(p.title)}</h3><span class="badge greyb">${esc(p.category)}</span></div>
+    <div class="loc">📍 ${[p.aisle && 'Aisle ' + p.aisle, p.bay && 'Bay ' + p.bay, p.side, p.location].filter(Boolean).map(esc).join(' · ') || 'Location not set yet'}</div>
+    ${p.notes ? `<div style="white-space:pre-wrap;margin-top:6px">${esc(p.notes)}</div>` : ''}
+    <div class="muted small" style="margin-top:8px">Updated by ${esc(p.updatedBy || p.createdBy || '')} · ${fmtDate(p.updatedAt || p.createdAt)}</div>
+    ${isMgr() ? `<div class="row" style="margin-top:10px">
+      <button class="btn grey small-btn" onclick="planoForm('${p.id}')">✏️ Edit</button>
+      <button class="btn grey small-btn" onclick="if(confirm('Remove this planogram?'))act('/api/planogram/delete',{id:'${p.id}'},'Planogram removed')">🗑️ Remove</button></div>` : ''}
+  </div>`).join('');
+}
+function refreshPlanoList() {
+  const q = planoQuery.toLowerCase();
+  const list = S.planograms.filter(p =>
+    (planoCat === 'All' || p.category === planoCat) &&
+    (!q || [p.title, p.category, p.aisle, p.bay, p.location, p.notes].join(' ').toLowerCase().includes(q)));
+  $('planoList').innerHTML = planoListHtml(list);
+}
+
+// ---------- news & reminders ----------
+function viewNews() {
+  return `
+  <h2 style="font-size:21px">📰 News &amp; reminders</h2>
+  <div class="card"><div class="row"><h2 class="sp">📌 Daily reminders</h2>
+    ${isMgr() ? `<button class="btn small-btn" onclick="reminderForm()">+ Add reminder</button>` : ''}</div>
+    ${remindersCard()}</div>
+  <div class="row"><h2 class="sp">🗞️ Weekly news</h2>
+    ${isMgr() ? `<button class="btn small-btn" onclick="newsForm()">+ Post news</button>` : ''}</div>
+  ${S.news.length ? S.news.map(newsCard).join('') : `<div class="card empty"><span class="ic">📰</span>No news yet.</div>`}`;
+}
+
+// ---------- chat ----------
+function viewChat() {
+  if (!S.chat.length) return `<h2 style="font-size:21px">💬 Team chat</h2>
+    <div class="card empty"><span class="ic">💬</span>No messages yet — say hi to the team!</div>`;
+  return `<h2 style="font-size:21px">💬 Team chat</h2><div id="chatBox">` +
+    S.chat.map(m => `<div class="msg ${m.userId===me().id?'mine':''}">
+      <div class="who"><span class="polo-dot ${m.role==='manager'?'polo-grey':'polo-red'}"></span>${esc(m.name)} · ${fmtTime(m.ts)}</div>
+      <div style="white-space:pre-wrap">${esc(m.text)}</div></div>`).join('') + `</div>`;
+}
+async function sendChat() {
+  const input = $('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  await act('/api/chat/send', {text});
+}
+
+// ---------- more ----------
+function viewMore() {
+  if (moreSection === 'challenges') return viewChallenges();
+  if (moreSection === 'witt') return viewWitt();
+  if (moreSection === 'eom') return viewEom();
+  if (moreSection === 'people') return viewPeople();
+  if (moreSection === 'scoreboard') return viewScoreboard();
+  if (moreSection === 'map') return viewMap();
+  const back = '';
+  return `<h2 style="font-size:21px">⭐ More</h2>${back}
+  <button class="menu-btn" onclick="goMore('challenges')"><span class="ic">🎯</span><span>Challenges<small>Join, finish, earn points</small></span></button>
+  <button class="menu-btn" onclick="goMore('witt')"><span class="ic">🛠️</span><span>WITT &amp; achievements<small>Your badges and the leaderboard</small></span></button>
+  <button class="menu-btn" onclick="goMore('eom')"><span class="ic">🏆</span><span>Employee of the Month<small>${S.eom.current ? esc(S.eom.current.name) + ' · ' + esc(monthName(S.eom.current.month)) : 'Trophy wall'}</small></span></button>
+  <button class="menu-btn" onclick="goMore('people')"><span class="ic">👥</span><span>Team people<small>${S.users.length} account${S.users.length===1?'':'s'} · red &amp; grey polos</small></span></button>
+  <button class="menu-btn" onclick="goMore('scoreboard')"><span class="ic">⚪</span><span>Manager scoreboard<small>Who makes the most changes</small></span></button>
+  <button class="menu-btn" onclick="goMore('map')"><span class="ic">🗺️</span><span>Store map<small>Planograms by aisle — full map coming soon</small></span></button>
+  <div class="card"><div class="row"><div class="sp"><b>${esc(me().name)}</b> ${poloBadge(me())}
+    <div class="muted small">@${esc(me().username)} · ${me().points} points · ${wittCount(me())} WITTs</div></div>
+    <button class="btn grey small-btn" onclick="if(confirm('Log out?'))logout()">Log out</button></div></div>`;
+}
+const backBtn = `<button class="btn grey small-btn" style="margin-bottom:12px" onclick="goMore(null)">← Back</button>`;
+
+function viewChallenges() {
+  return `${backBtn}<div class="row"><h2 class="sp" style="font-size:21px">🎯 Challenges</h2>
+    ${isMgr() ? `<button class="btn small-btn" onclick="challengeForm()">+ New challenge</button>` : ''}</div>
+  <div class="card">${achProgress(challengesDone(me()), CHAL_ACH, 'challenges finished')}</div>
+  ${S.challenges.length ? S.challenges.map(c => `<div class="card">${challengeRow(c)}
+    ${Object.keys(c.participants||{}).length ? `<div class="muted small" style="margin-top:8px">In: ${Object.values(c.participants).map(p => esc(p.name) + (p.done ? ' ✅' : '')).join(', ')}</div>` : ''}
+    ${isMgr() ? `<div class="row" style="margin-top:10px">
+      <button class="btn grey small-btn" onclick="challengeForm('${c.id}')">✏️ Edit</button>
+      <button class="btn grey small-btn" onclick="if(confirm('Delete this challenge?'))act('/api/challenge/delete',{id:'${c.id}'},'Challenge deleted')">🗑️ Delete</button></div>` : ''}
+  </div>`).join('') : `<div class="card empty"><span class="ic">🎯</span>No challenges yet.${isMgr() ? '<br>Start one for the team!' : ''}</div>`}`;
+}
+
+function achGrid(count, table) {
+  return `<div class="ach-grid">${table.map(([n,name,ic]) =>
+    `<div class="ach ${count>=n?'':'locked'}"><div class="ic">${ic}</div><b>${esc(name)}</b>
+     <span class="muted small">${count>=n ? 'Unlocked!' : n + ' needed'}</span></div>`).join('')}</div>`;
+}
+function viewWitt() {
+  const mine = wittCount(me());
+  const byType = {};
+  (me().witt||[]).forEach(w => byType[w.type] = (byType[w.type]||0) + 1);
+  return `${backBtn}<h2 style="font-size:21px">🛠️ WITT &amp; achievements</h2>
+  <div class="card"><h2>Log a WITT</h2>
+    <div class="witt-btns">${Object.entries(WITT_ICONS).map(([t,ic]) =>
+      `<button onclick="logWitt('${t}')">${ic} ${t}${byType[t] ? ' · ' + byType[t] : ''}</button>`).join('')}</div>
+    <div style="margin-top:12px">${achProgress(mine, WITT_ACH, 'WITTs')}</div>
+    ${mine ? `<button class="btn grey small-btn" onclick="act('/api/witt/undo',{},'Last WITT removed')">↩️ Undo last WITT</button>` : ''}
+  </div>
+  <div class="card"><h2>🏅 My WITT badges</h2>${achGrid(mine, WITT_ACH)}</div>
+  <div class="card"><h2>🎯 Challenge badges</h2>${achGrid(challengesDone(me()), CHAL_ACH)}</div>
+  ${eomWins(me()) ? `<div class="card"><h2>🏆 Employee of the Month</h2><p style="margin:0">You've won it <b>${eomWins(me())}</b> time${eomWins(me())===1?'':'s'}! 🌟</p></div>` : ''}
+  <div class="card"><h2>🏆 WITT leaderboard — all time</h2>${wittLeaderboard(0, 20)}</div>
+  <div class="card"><h2>⭐ Points leaderboard</h2>
+    ${[...S.users].sort((a,b)=>b.points-a.points).map((u,i)=>`<div class="lb-row">
+      <div class="rank ${i<3?'r'+(i+1):''}">${i+1}</div>
+      <div class="sp"><b>${esc(u.name)}</b> ${poloBadge(u)}</div><b>${u.points}</b><span class="muted small">pts</span></div>`).join('')}
+  </div>`;
+}
+
+function viewEom() {
+  const workers = S.users.filter(u => u.role !== 'manager');
+  const hist = [...(S.eom.history||[])].reverse();
+  return `${backBtn}<h2 style="font-size:21px">🏆 Employee of the Month</h2>
+  ${eomCard()}
+  ${isMgr() ? `<div class="card"><h2>⚪ Managers: choose this month's winner</h2>
+    <p class="muted" style="margin-top:0">Pick a red-polo team member by the end of every month. They get the trophy banner on everyone's home screen.</p>
+    <label>Team member</label>
+    <select id="eomUser">${workers.length ? workers.map(u =>
+      `<option value="${u.id}">${esc(u.name)} — ${wittCount(u)} WITTs · ${u.points} pts</option>`).join('')
+      : '<option value="">No red-polo team members yet</option>'}</select>
+    <label>Month</label><input type="month" id="eomMonth" value="${thisMonth()}">
+    <label>Why they won (optional)</label>
+    <textarea id="eomNote" placeholder="e.g. Crushed battery WITTs all month and helped every customer with a smile!"></textarea>
+    <button class="btn" style="width:100%" onclick="chooseEom()">🏆 Crown Employee of the Month</button></div>` : ''}
+  <div class="card"><h2>🌟 Trophy wall</h2>
+    ${hist.length ? hist.map(h => `<div class="lb-row"><div class="rank r1">🏆</div>
+      <div class="sp"><b>${esc(h.name)}</b><div class="muted small">${esc(monthName(h.month))}${h.note ? ' — ' + esc(h.note) : ''}</div></div></div>`).join('')
+      : `<div class="empty"><span class="ic">🏆</span>No winners yet — first one coming this month!</div>`}
+  </div>`;
+}
+async function chooseEom() {
+  const idv = $('eomUser').value;
+  if (!idv) return toast('⚠️ No team member to pick yet');
+  await act('/api/eom/choose', {id: idv, month: $('eomMonth').value, note: $('eomNote').value}, '🏆 Employee of the Month crowned!');
+}
+
+function viewPeople() {
+  const sorted = [...S.users].sort((a,b) => (a.role===b.role ? a.name.localeCompare(b.name) : a.role==='manager' ? -1 : 1));
+  return `${backBtn}<h2 style="font-size:21px">👥 Team people</h2>
+  <div class="card">${sorted.map(u => `<div class="lb-row">
+    <div class="rank">${u.role==='manager' ? '⚪' : '🔴'}</div>
+    <div class="sp"><b>${esc(u.name)}</b> ${poloBadge(u)}${eomWins(u) ? ' <span class="badge goldb">🏆×' + eomWins(u) + '</span>' : ''}
+      <div class="muted small">@${esc(u.username)} · ${wittCount(u)} WITTs · ${u.points} pts${u.role==='manager' ? ' · ' + u.changes + ' changes' : ''}</div></div>
+    ${isMgr() && u.id !== me().id ? `<div class="row">
+      <button class="btn grey small-btn" onclick="if(confirm('Change ${esc(u.name)} to ${u.role==='manager'?'red polo (team member)':'grey polo (manager)'}?'))act('/api/user/role',{id:'${u.id}',role:'${u.role==='manager'?'worker':'manager'}'},'Polo changed')">
+        ${u.role==='manager' ? '→ 🔴' : '→ ⚪'}</button>
+      <button class="btn grey small-btn" onclick="if(confirm('Remove ${esc(u.name)} from the team hub? Their account will be deleted.'))act('/api/user/remove',{id:'${u.id}'},'Person removed')">Remove</button></div>` : ''}
+  </div>`).join('')}</div>
+  <p class="muted small">🔴 Red polo = team member · ⚪ Grey polo = manager. ${isMgr() ? 'Only managers can remove people or change polos.' : 'Managers can remove people and change polos.'}</p>`;
+}
+
+function viewScoreboard() {
+  const mgrs = S.users.filter(u => u.role === 'manager').sort((a,b) => b.changes - a.changes);
+  const top = mgrs[0];
+  return `${backBtn}<h2 style="font-size:21px">⚪ Manager scoreboard</h2>
+  <p class="muted">Every change a manager makes — planograms, news, reminders, challenges, people, Employee of the Month — counts here. Who keeps the hub alive?</p>
+  ${top && top.changes > 0 ? `<div class="card eom-banner"><div class="row"><div class="trophy">👑</div><div>
+    <div class="small" style="letter-spacing:2px;font-weight:800;opacity:.85">TOP CONTRIBUTOR</div>
+    <div style="font-size:24px;font-weight:900">${esc(top.name)}</div>
+    <div style="opacity:.92">${top.changes} change${top.changes===1?'':'s'} made</div></div></div></div>` : ''}
+  <div class="card"><h2>🏅 Most changes</h2>
+    ${mgrs.length ? mgrs.map((u,i) => `<div class="lb-row">
+      <div class="rank ${i<3 && u.changes?'r'+(i+1):''}">${i+1}</div>
+      <div class="sp"><b>${esc(u.name)}</b> ${poloBadge(u)}
+        <div class="muted small">${(() => { const earned = [...MGR_ACH].reverse().find(([n]) => u.changes >= n); return earned ? earned[2] + ' ' + earned[1] : 'No badge yet'; })()}</div></div>
+      <b>${u.changes}</b><span class="muted small">changes</span></div>`).join('')
+      : '<div class="empty">No managers yet.</div>'}
+  </div>
+  ${isMgr() ? `<div class="card"><h2>🏅 My manager badges</h2>${achProgress(me().changes, MGR_ACH, 'changes')}${achGrid(me().changes, MGR_ACH)}</div>` : ''}
+  <div class="card"><h2>🕘 Recent changes</h2>
+    ${S.activity.length ? S.activity.slice(0, 30).map(a => `<div class="lb-row"><div class="sp">
+      <b>${esc(a.name)}</b> — ${esc(a.action)}${a.detail ? ': ' + esc(a.detail) : ''}
+      <div class="muted small">${fmtTime(a.ts)}</div></div></div>`).join('')
+      : '<div class="empty"><span class="ic">✏️</span>No changes yet.</div>'}
+  </div>`;
+}
+
+function viewMap() {
+  const byAisle = {};
+  S.planograms.forEach(p => { const k = p.aisle ? 'Aisle ' + p.aisle : 'No aisle set'; (byAisle[k] = byAisle[k] || []).push(p); });
+  const keys = Object.keys(byAisle).sort();
+  return `${backBtn}<h2 style="font-size:21px">🗺️ Store map</h2>
+  <div class="card"><div class="empty"><span class="ic">🗺️</span>
+    <b>Full store map coming soon!</b><br>The store plan is on its way — planograms will be marked right on the map so you can see exactly where everything lives.</div></div>
+  ${keys.length ? keys.map(k => `<div class="card"><h3>📍 ${esc(k)}</h3>
+    ${byAisle[k].map(p => `<div class="check"><div class="sp"><b>${esc(p.title)}</b>
+      <div class="muted small">${[p.bay && 'Bay ' + p.bay, p.side, p.location, p.category].filter(Boolean).map(esc).join(' · ')}</div></div></div>`).join('')}
+  </div>`).join('') : `<div class="card empty"><span class="ic">🗂️</span>No planograms yet — once managers add them with aisle &amp; bay, they'll show up here by aisle.</div>`}`;
+}
+
+// ---------- forms (modal sheets) ----------
+function openSheet(html) {
+  $('modalRoot').innerHTML = `<div class="overlay" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet">${html}</div></div>`;
+}
+function closeSheet() { $('modalRoot').innerHTML = ''; }
+let pendingImage = '';
+function planoForm(idv) {
+  const p = idv ? S.planograms.find(x => x.id === idv) : null;
+  pendingImage = '';
+  openSheet(`<h2>${p ? '✏️ Edit planogram' : '🗂️ Add planogram'}</h2>
+    <label>Name *</label><input type="text" id="fTitle" value="${esc(p?.title||'')}" placeholder="e.g. Oil filters — Fram wall">
+    <label>Category</label><input type="text" id="fCat" value="${esc(p?.category||'')}" placeholder="e.g. Oil, Batteries, Wipers, Brakes…">
+    <div class="row" style="align-items:flex-start">
+      <div class="sp"><label>Aisle</label><input type="text" id="fAisle" value="${esc(p?.aisle||'')}" placeholder="e.g. 4"></div>
+      <div class="sp"><label>Bay</label><input type="text" id="fBay" value="${esc(p?.bay||'')}" placeholder="e.g. 12"></div>
+      <div class="sp"><label>Side</label><input type="text" id="fSide" value="${esc(p?.side||'')}" placeholder="Left / Right"></div>
+    </div>
+    <label>Location note</label><input type="text" id="fLoc" value="${esc(p?.location||'')}" placeholder="e.g. End cap by the counter">
+    <label>Notes</label><textarea id="fNotes" placeholder="Anything the team should know…">${esc(p?.notes||'')}</textarea>
+    <label>Photo (optional)</label>
+    <input type="file" id="fPhoto" accept="image/*" onchange="pickPhoto(this)" style="margin:6px 0 12px">
+    <div id="photoPreview">${p?.image ? `<img class="plano-img" src="${p.image}">` : ''}</div>
+    <button class="btn" style="width:100%" onclick="savePlano('${p?.id||''}')">${p ? 'Save changes' : 'Add planogram'}</button>
+    <button class="btn grey" style="width:100%;margin-top:8px" onclick="closeSheet()">Cancel</button>`);
+}
+function pickPhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    pendingImage = c.toDataURL('image/jpeg', 0.75);
+    $('photoPreview').innerHTML = `<img class="plano-img" src="${pendingImage}">`;
+    URL.revokeObjectURL(img.src);
+  };
+  img.src = URL.createObjectURL(file);
+}
+async function savePlano(idv) {
+  const body = {id: idv || undefined, title: $('fTitle').value, category: $('fCat').value,
+    aisle: $('fAisle').value, bay: $('fBay').value, side: $('fSide').value,
+    location: $('fLoc').value, notes: $('fNotes').value, image: pendingImage || undefined};
+  try { await api('/api/planogram/save', body); closeSheet(); render(); toast('🗂️ Planogram saved!'); }
+  catch (e) { toast('⚠️ ' + e.message); }
+}
+function newsForm(idv) {
+  const n = idv ? S.news.find(x => x.id === idv) : null;
+  openSheet(`<h2>${n ? '✏️ Edit news' : '📰 Post weekly news'}</h2>
+    <label>Title *</label><input type="text" id="fTitle" value="${esc(n?.title||'')}" placeholder="e.g. This week at 5004">
+    <label>News *</label><textarea id="fBody" style="min-height:140px" placeholder="What's happening this week?">${esc(n?.body||'')}</textarea>
+    <label class="row" style="gap:8px"><input type="checkbox" id="fPinned" ${n?.pinned?'checked':''} style="width:20px;height:20px"> 📌 Pin to top</label>
+    <button class="btn" style="width:100%;margin-top:14px" onclick="saveNews('${n?.id||''}')">${n ? 'Save changes' : 'Post news'}</button>
+    <button class="btn grey" style="width:100%;margin-top:8px" onclick="closeSheet()">Cancel</button>`);
+}
+async function saveNews(idv) {
+  try { await api('/api/news/save', {id: idv || undefined, title: $('fTitle').value, body: $('fBody').value, pinned: $('fPinned').checked});
+    closeSheet(); render(); toast('📰 News posted!'); }
+  catch (e) { toast('⚠️ ' + e.message); }
+}
+function reminderForm() {
+  const today = new Date().toISOString().slice(0,10);
+  openSheet(`<h2>📌 Add daily reminder</h2>
+    <label>Reminder *</label><textarea id="fText" placeholder="e.g. Face the oil aisle before close, check battery tester…"></textarea>
+    <label>Date (optional)</label><input type="date" id="fDate" value="${today}">
+    <button class="btn" style="width:100%" onclick="saveReminder()">Post reminder</button>
+    <button class="btn grey" style="width:100%;margin-top:8px" onclick="closeSheet()">Cancel</button>`);
+}
+async function saveReminder() {
+  try { await api('/api/reminder/save', {text: $('fText').value, date: $('fDate').value});
+    closeSheet(); render(); toast('📌 Reminder posted!'); }
+  catch (e) { toast('⚠️ ' + e.message); }
+}
+function challengeForm(idv) {
+  const c = idv ? S.challenges.find(x => x.id === idv) : null;
+  openSheet(`<h2>${c ? '✏️ Edit challenge' : '🎯 New challenge'}</h2>
+    <label>Challenge name *</label><input type="text" id="fTitle" value="${esc(c?.title||'')}" placeholder="e.g. 10 battery WITTs this week">
+    <label>Details</label><textarea id="fDesc" placeholder="How does the team win it?">${esc(c?.desc||'')}</textarea>
+    <div class="row" style="align-items:flex-start">
+      <div class="sp"><label>Points</label><input type="number" id="fPoints" value="${c?.points||25}" min="1" max="1000"></div>
+      <div class="sp"><label>Ends (optional)</label><input type="date" id="fEnds" value="${esc(c?.endsAt||'')}"></div>
+    </div>
+    <button class="btn" style="width:100%" onclick="saveChallenge('${c?.id||''}')">${c ? 'Save changes' : 'Start challenge'}</button>
+    <button class="btn grey" style="width:100%;margin-top:8px" onclick="closeSheet()">Cancel</button>`);
+}
+async function saveChallenge(idv) {
+  try { await api('/api/challenge/save', {id: idv || undefined, title: $('fTitle').value, desc: $('fDesc').value,
+      points: $('fPoints').value, endsAt: $('fEnds').value});
+    closeSheet(); render(); toast('🎯 Challenge is live!'); }
+  catch (e) { toast('⚠️ ' + e.message); }
+}
+
+// ---------- init & live refresh ----------
+(async function init() {
+  if (token) {
+    try { await api('/api/state'); enterApp(); }
+    catch { token = ''; localStorage.removeItem('az5004_token'); }
+  }
+  setInterval(async () => {
+    if (!token || !S || document.hidden) return;
+    if ($('modalRoot').innerHTML) return;               // don't yank a form away
+    if (document.activeElement && ['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)) return;
+    try {
+      const before = JSON.stringify(S.chat.length) + S.planograms.length + S.news.length;
+      await api('/api/state');
+      render();
+    } catch {}
+  }, 15000);
+})();
+
+</script>
+</body>
+</html>
