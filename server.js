@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.21-2';
+const APP_VERSION = '2026.12.21-3';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -197,6 +197,8 @@ function notifyAll(exceptUserId, title, body) {
 // Add an entry here with each release; it shows in the News tab automatically.
 // RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
+  { version: '2026.12.21-3', date: 'Dec 21, 2026', title: '🗺️ New store map with aisle numbers',
+    body: 'The store map now matches the real store plan with aisles 1-13 numbered. Pins were reset — managers, drop fresh pins in Adjust settings.' },
   { version: '2026.12.21-1', date: 'Dec 21, 2026', title: '🗂️ All 150 planograms added',
     body: 'Every store planogram is now in the app by POG ID with its description and location code. Search by POG, description or location — managers drop the map pins in Adjust settings.' },
   { version: '2026.12.20-16', date: 'Dec 20, 2026', title: '📍 Planogram pins on the map',
@@ -575,6 +577,10 @@ const server = http.createServer(async (req, res) => {
 
 loadState().then(() => {
   seedPlanograms();
+  if (!state.pinsReset20261221) {  // new store map Dec 21: clear pins for fresh placement
+    state.planograms.forEach(p => { p.x = null; p.y = null; });
+    state.pinsReset20261221 = true; saveState(); console.log('Pins reset for new map');
+  }
   migrateWording();
   server.listen(PORT, () => console.log(`AutoZone 5004 Team Hub on :${PORT} storage=${USE_REDIS ? 'upstash' : 'file'} managerCode=${MANAGER_CODE ? 'set' : 'NOT SET'}`));
 }).catch(e => { console.error('Failed to load state:', e); process.exit(1); });
