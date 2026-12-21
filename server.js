@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.21-5';
+const APP_VERSION = '2026.12.21-6';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -197,7 +197,7 @@ function notifyAll(exceptUserId, title, body) {
 // Add an entry here with each release; it shows in the News tab automatically.
 // RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
-  { version: '2026.12.21-5', date: 'Dec 21, 2026', title: '📍 Multiple pins & aisles per planogram',
+  { version: '2026.12.21-6', date: 'Dec 21, 2026', title: '📍 Multiple pins & aisles per planogram',
     body: 'A planogram can now have several pins on the map, each with its own aisle. In Adjust settings, tap the map to add pins and set the aisle for each one.' },
   { version: '2026.12.21-3', date: 'Dec 21, 2026', title: '🗺️ New store map with aisle numbers',
     body: 'The store map now matches the real store plan with aisles 1-13 numbered. Pins were reset — managers, drop fresh pins in Adjust settings.' },
