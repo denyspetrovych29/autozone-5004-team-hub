@@ -426,7 +426,7 @@ function setLang(l) {
 }
 
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.20-16';
+const APP_VERSION = '2026.12.20-17';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -745,7 +745,7 @@ function viewPlanos() {
   const q = planoQuery.toLowerCase();
   const list = S.planograms.filter(p =>
     (planoCat === 'All' || p.category === planoCat) &&
-    (!q || [p.title, p.category, p.aisle, p.bay, p.location, p.notes].join(' ').toLowerCase().includes(q)));
+    (!q || [p.title, p.category, p.aisle, p.bay, p.location, p.notes, p.items].join(' ').toLowerCase().includes(q)));
   return `
   <div class="row"><h2 class="sp" style="font-size:21px">🗂️ Planograms</h2>
     ${isMgr() ? `<button class="btn small-btn" onclick="planoForm()">+ Add planogram</button>` : ''}</div>
@@ -764,12 +764,13 @@ function planoListHtml(list) {
     ${p.image ? `<img class="plano-img" src="${p.image}" alt="">` : ''}
     <div class="row"><h3 class="sp">${esc(p.title)}</h3><span class="badge greyb">${esc(p.category)}</span></div>
     <div class="loc">📍 ${[p.aisle && 'Aisle ' + p.aisle, p.bay && 'Bay ' + p.bay, p.side, p.location].filter(Boolean).map(esc).join(' · ') || 'Location not set yet'}</div>
+    ${p.items ? `<div style="white-space:pre-wrap;margin-top:6px">🧾 ${esc(p.items)}</div>` : ''}
     ${p.notes ? `<div style="white-space:pre-wrap;margin-top:6px">${esc(p.notes)}</div>` : ''}
     <div class="muted small" style="margin-top:8px">Updated by ${esc(p.updatedBy || p.createdBy || '')} · ${fmtDate(p.updatedAt || p.createdAt)}</div>
     <div class="row" style="margin-top:10px">
       ${p.x != null ? `<button class="btn small-btn" onclick="showOnMap('${p.id}')">📍 Show on map</button>` : ''}
     ${isMgr() ? `
-      <button class="btn grey small-btn" onclick="planoForm('${p.id}')">✏️ Edit</button>
+      <button class="btn grey small-btn" onclick="planoForm('${p.id}')">⚙️ Adjust settings</button>
       <button class="btn grey small-btn" onclick="if(confirm('Remove this planogram?'))act('/api/planogram/delete',{id:'${p.id}'},'Planogram removed')">🗑️ Remove</button>` : ''}</div>
   </div>`).join('');
 }
@@ -777,7 +778,7 @@ function refreshPlanoList() {
   const q = planoQuery.toLowerCase();
   const list = S.planograms.filter(p =>
     (planoCat === 'All' || p.category === planoCat) &&
-    (!q || [p.title, p.category, p.aisle, p.bay, p.location, p.notes].join(' ').toLowerCase().includes(q)));
+    (!q || [p.title, p.category, p.aisle, p.bay, p.location, p.notes, p.items].join(' ').toLowerCase().includes(q)));
   $('planoList').innerHTML = planoListHtml(list);
 }
 
@@ -957,6 +958,7 @@ function showPin(idv) {
   if (!p) return;
   openSheet(`<h2>📍 ${esc(p.title)}</h2>
     <div class="muted" style="margin-bottom:10px">${[p.category, p.aisle && 'Aisle ' + p.aisle, p.bay && 'Bay ' + p.bay, p.side, p.location].filter(Boolean).map(esc).join(' · ')}</div>
+    ${p.items ? `<div style="white-space:pre-wrap;margin-bottom:10px">🧾 ${esc(p.items)}</div>` : ''}
     ${p.notes ? `<div style="white-space:pre-wrap;margin-bottom:10px">${esc(p.notes)}</div>` : ''}
     ${p.image ? `<img class="plano-img" src="${p.image}">` : ''}
     <button class="btn grey" style="width:100%;margin-top:10px" onclick="closeSheet()">Close</button>`);
@@ -1008,7 +1010,7 @@ function planoForm(idv) {
   const p = idv ? S.planograms.find(x => x.id === idv) : null;
   pendingImage = '';
   pendingPin = (p && p.x != null) ? { x: p.x, y: p.y } : null;
-  openSheet(`<h2>${p ? '✏️ Edit planogram' : '🗂️ Add planogram'}</h2>
+  openSheet(`<h2>${p ? '⚙️ Planogram settings' : '🗂️ Add planogram'}</h2>
     <label>Name *</label><input type="text" id="fTitle" value="${esc(p?.title||'')}" placeholder="e.g. Oil filters — Fram wall">
     <label>Category</label><input type="text" id="fCat" value="${esc(p?.category||'')}" placeholder="e.g. Oil, Batteries, Wipers, Brakes…">
     <div class="row" style="align-items:flex-start">
@@ -1018,6 +1020,7 @@ function planoForm(idv) {
     </div>
     <label>Location note</label><input type="text" id="fLoc" value="${esc(p?.location||'')}" placeholder="e.g. End cap by the counter">
     <label>Notes</label><textarea id="fNotes" placeholder="Anything the team should know…">${esc(p?.notes||'')}</textarea>
+    <label>Items on this planogram</label><textarea id="fItems" placeholder="One item per line — e.g.&#10;Fram PH7317&#10;STP S7317">${esc(p?.items||'')}</textarea>
     <label>📍 Location on store map</label>
     <div class="muted small" id="pinHint" style="margin-bottom:6px">${p?.x != null ? '📍 Pin is set — tap the map to move it.' : 'Tap the map where this planogram lives to drop a pin.'}</div>
     <div style="position:relative;border-radius:12px;overflow:hidden;margin-bottom:12px;cursor:crosshair" onclick="pickPin(event)">
@@ -1048,7 +1051,7 @@ function pickPhoto(input) {
 async function savePlano(idv) {
   const body = {id: idv || undefined, title: $('fTitle').value, category: $('fCat').value,
     aisle: $('fAisle').value, bay: $('fBay').value, side: $('fSide').value,
-    location: $('fLoc').value, notes: $('fNotes').value, image: pendingImage || undefined,
+    location: $('fLoc').value, notes: $('fNotes').value, items: $('fItems').value, image: pendingImage || undefined,
     x: pendingPin ? pendingPin.x : null, y: pendingPin ? pendingPin.y : null};
   try { await api('/api/planogram/save', body); closeSheet(); render(); toast('🗂️ Planogram saved!'); }
   catch (e) { toast('⚠️ ' + e.message); }

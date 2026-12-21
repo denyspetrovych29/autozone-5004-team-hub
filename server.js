@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.20-16';
+const APP_VERSION = '2026.12.20-17';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -363,7 +363,7 @@ async function api(req, res, url) {
       const fields = {
         title, category: clean(b.category, 60) || 'General',
         aisle: clean(b.aisle, 20), bay: clean(b.bay, 20), side: clean(b.side, 20),
-        location: clean(b.location, 120), notes: clean(b.notes, 1000),
+        location: clean(b.location, 120), notes: clean(b.notes, 1000), items: clean(b.items, 2000),
         x: (typeof b.x === 'number' && b.x >= 0 && b.x <= 100) ? Math.round(b.x * 10) / 10 : null,
         y: (typeof b.y === 'number' && b.y >= 0 && b.y <= 100) ? Math.round(b.y * 10) / 10 : null,
         updatedBy: me.name, updatedAt: now(),
