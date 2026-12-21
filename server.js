@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.21-6';
+const APP_VERSION = '2026.12.21-7';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -197,6 +197,8 @@ function notifyAll(exceptUserId, title, body) {
 // Add an entry here with each release; it shows in the News tab automatically.
 // RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
+  { version: '2026.12.21-7', date: 'Dec 21, 2026', title: '🗂️ 82 more planograms added',
+    body: 'The rest of the store planograms (PLUGWIRE to WWA24TCJ) are now in the app — 232 total. Search by POG ID, description or location code.' },
   { version: '2026.12.21-6', date: 'Dec 21, 2026', title: '📍 Multiple pins & aisles per planogram',
     body: 'A planogram can now have several pins on the map, each with its own aisle. In Adjust settings, tap the map to add pins and set the aisle for each one.' },
   { version: '2026.12.21-3', date: 'Dec 21, 2026', title: '🗺️ New store map with aisle numbers',
@@ -241,6 +243,25 @@ function seedPlanograms() {
   }
   state.seededPogs20261221 = true;
   if (added) { console.log('Seeded', added, 'planograms'); saveState(); }
+}
+
+
+// Planograms pages 11-16 (Dec 21, 2026): [POG ID, description, location]
+const SEED_POGS_2 = [["PLUGWIRE", "SPARK PLUG WIRES", "DWP01"], ["POD1CLBR", "8FT CHECKOUT NPPD SCO", "PP01A01"], ["PSF04RAA", "4FT SF 2N1 RACK", "G05A02"], ["PSTEER", "POWER STEERING", "BH01A08"], ["PTA20TAM", "20FT PAINT TG LKD CA", "G05A02"], ["RACKPIN", "RACK AND PINION", ""], ["RAD04SAB", "4 FT RAD ACCES SHORT GON", "G04B03"], ["RADCAPS", "RADIATOR CAPS", ""], ["RADIATOR", "RADIATORS", "BH02B01"], ["REARAXLE", "REAR AXLES", ""], ["RECALL", "RECALL", ""], ["REDZONE", "REDZONE DISPLAY", "FD100"], ["RELAYCON", "RELAYS AND PIGTAILS", "HP02A01"], ["SEC04TBA", "4FT SECURITY TG", "G05B01"], ["SFEC01PP", "EC01_MOBIL1_W", "SFE01"], ["SFEC02XF", "EC02 WORKLGHT W", "SFE02"], ["SFEC03FC", "EC03_P5_CKOUT_CHAL_S", "SFE03"], ["SFEC0401", "EC04 ELECTRICAL S", "SFE04"], ["SFEC05RR", "EC05 VALVOLINE W", "SFE05"], ["SFEC06AE", "EC06 WASH ACC W", "SFE06"], ["SFEC07IC", "EC07ICE MELT S", "SFE07"], ["SFEC08BH", "EC08BUGWASH_S", "SFE08"], ["SFEC09BU", "EC09_BUCKETS W", "SFE09"], ["SFEC10RW", "EC10 TARPS W", "SFE10"], ["SFEC11P3", "EC11 SPORT BATT", "SFE11"], ["SFEC12HC", "EC12HNDCLEAN SHOPTOWEL_S", "SFE12"], ["SFG24TAA", "24 SEAT MATS SWC TG WS", "G01A01"], ["SHOCK48", "SHOCKS - 48IN FIXTURE", "BW27"], ["SHOCKS", "SHOCKS & STRUTS", "BW10"], ["SPE12WAA", "12FT SPECIALTY OIL WALL", "SFWS05"], ["SPT08TAG", "8FT SPECTL-DURALST TG", "G01B04"], ["STARTERS", "STARTERS FOG - COMBINED", "BH01A04"], ["STE08WAF", "8 FT STEREO W", "SFWS03"], ["SUSPENSN", "SUSPENSION", "BW23"], ["SUSPLGBX", "CONTROL ARM -COIL SPRING", "HW13"], ["SWITCHES", "SWITCHES", "HP01A03"], ["THRTLBDY", "THROTTLE BODY", "BH01A01"], ["TOL12TAD", "12FT DURALAST TOOLS TG", "G01B01"], ["TOW16TBB", "16FT TOWING TG", "G05B03"], ["TPMS", "TPMS SENSORS", ""], ["TRANSFIL", "TRANSMISSION FILTERS", "BH01A03"], ["TRANSKIT", "TRANSMISSION REBUILD KIT", ""], ["TRJ20SAB", "20FT TIRE REPAIR SG", "G06A02"], ["TSTAT", "THERMOSTATS", "BH01A01T"], ["TURBODSL", "TURBOS AND DIESEL PRODUC", ""], ["UJOINTS", "U-JOINTS", "BH02A06"], ["USEDBATT", "BKRM USED BATTERIES", ""], ["WATRPUMP", "WATER PUMPS", "HP05B01T"], ["WFS08SAE", "8FT WINDOW FILM SG", "G02B05"], ["WHC08SAB", "8FT WHEEL COVERS SG", "G04A03"], ["WHEELHDW", "WHEEL HARDWARE", "HP01B06"], ["WHL04SAA", "4FT WHEEL LUG SHORT", "G06A01"], ["WINLIFT", "WINDOW LIFT MOTOR & REGU", "BW16"], ["WIPERS", "WIPER BLADES & REFILLS", "G02B01"], ["WIPMTR", "WIPER MOTOR & WASHERS", "BH01A10T"], ["WIPWNTER", "WIPERS BKRM PLANOGRAM", ""], ["WNG01ASG", "W01A SUNGLASS FY23", "SFE01A"], ["WNG01BKC", "KEYCHAIN WING_FY25", "SFE01B"], ["WNG02AWT", "W02A WRKLGT", "SFE02A"], ["WNG02BWT", "W02B WRKLGT", "SFE02B"], ["WNG03AVA", "W03A VALVE CAP", "SFE03A"], ["WNG03BAC", "W03B CATACLEAN", "SFE03B"], ["WNG04AET", "W04A PRIMARY WIRE", "SFE04A"], ["WNG04BET", "W04B WIRE TIES FY23", "SFE04B"], ["WNG05AMC", "W05A MECHANIX", "SFE05A"], ["WNG05BEC", "WING05B ELECTROPLATE", "SFE05B"], ["WNG06AN0", "W06A WASH NOZZLES", "SFE06A"], ["WNG06BF2", "W06B FUEL FILT DURA", "SFE06B"], ["WNG07ASB", "W07A SUREBILT TAPE", "SFE07A"], ["WNG07BRP", "WNG07B_ROYAL PURPLE", "SFE07B"], ["WNG08AFB", "W08A FEBREEZE", "SFE08A"], ["WNG08BRI", "W08B RISLONE", "SFE08B"], ["WNG09AHH", "W09A FASTENER", "SFE09A"], ["WNG09BGB", "W09B GERBER", "SFE09B"], ["WNG10AGS", "WNG10A_GLASS WING", "SFE10A"], ["WNG10BCC", "W10B_CRC", "SFE10B"], ["WNG11AW0", "W11A LUG WRENCH", "SFE11A"], ["WNG11BPL", "W11B LETTER WING", "SFE11B"], ["WNG12AVL", "W12A_VALVOLINE", "SFE12A"], ["WNG12BEE", "W12B CRC ELECTRIC VOC", "SFE12B"], ["WSH04WAK", "4FT W WASHER CA", "SFWS09"], ["WWA24TCJ", "24 WASH AND WAX TG", "G03A01"]];
+function seedPlanograms2() {
+  if (state.seededPogs2_20261221) return;
+  const existing = new Set(state.planograms.map(p => p.title.toUpperCase()));
+  let added = 0;
+  for (const [pog, desc, loc] of SEED_POGS_2) {
+    if (existing.has(pog)) continue;  // skip duplicates already in the app
+    state.planograms.push({ id: id(), title: pog, category: 'General', aisle: '', bay: '',
+      side: '', location: loc, notes: desc, items: '', pins: [], x: null, y: null, image: '',
+      createdBy: 'Store 5004', createdAt: now(), updatedBy: 'Store 5004', updatedAt: now() });
+    added++;
+  }
+  state.seededPogs2_20261221 = true;
+  if (added) { console.log('Seeded', added, 'more planograms'); }
+  saveState();
 }
 
 // ---------- helpers ----------
@@ -584,6 +605,7 @@ const server = http.createServer(async (req, res) => {
 
 loadState().then(() => {
   seedPlanograms();
+  seedPlanograms2();
   if (!state.pinsReset20261221) {  // new store map Dec 21: clear pins for fresh placement
     state.planograms.forEach(p => { p.x = null; p.y = null; p.pins = []; });
     state.pinsReset20261221 = true; saveState(); console.log('Pins reset for new map');
