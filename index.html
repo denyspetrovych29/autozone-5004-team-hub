@@ -458,7 +458,7 @@ document.addEventListener('touchend', e => {
   lastPinTap = now;
 });
 // ---------- automatic updates ----------
-const APP_VERSION = '2026.12.21-13';
+const APP_VERSION = '2026.12.21-15';
 async function checkForUpdate() {
   try {
     const r = await fetch('/api/version', {cache: 'no-store'});
@@ -513,10 +513,24 @@ function urlB64ToUint8(base64) {
   const raw = atob((base64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
 }
+async function autoEnablePush() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
+    if (Notification.permission !== 'granted') return;
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const { publicKey } = await api('/api/push/key');
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8(publicKey) });
+    }
+    await api('/api/push/subscribe', { subscription: sub.toJSON() });
+    pushState = 'on';
+  } catch (e) {}
+}
 async function enablePush() {
   try {
     const perm = await Notification.requestPermission();
-    if (perm !== 'granted') { toast('🔕 Notifications are blocked — allow them in your phone settings'); await refreshPushState(); render(); return; }
+    if (perm !== 'granted') { toast('🔕 Notifications are blocked — allow them in your phone settings'); await refreshPushState().then(autoEnablePush); render(); return; }
     const reg = await navigator.serviceWorker.ready;
     const { publicKey } = await api('/api/push/key');
     const sub = await reg.pushManager.subscribe({
@@ -524,12 +538,16 @@ async function enablePush() {
       applicationServerKey: urlB64ToUint8(publicKey),
     });
     await api('/api/push/subscribe', { subscription: sub.toJSON() });
+    await api('/api/notif/toggle', { on: true });
+    if (S && S.me) S.me.notif = true;
     pushState = 'on'; render();
-    toast('🔔 Notifications on! News & reminders will pop up on your phone');
+    toast('🔔 Notifications on! News, reminders & chats will pop up');
   } catch (e) { toast('⚠️ ' + e.message); }
 }
 async function disablePush() {
   try {
+    await api('/api/notif/toggle', { on: false });
+    if (S && S.me) S.me.notif = false;
     const reg = await navigator.serviceWorker.ready;
     const sub = await reg.pushManager.getSubscription();
     if (sub) {
@@ -542,8 +560,8 @@ async function disablePush() {
 }
 function pushCardHtml() {
   const desc = {
-    on: 'On — news & reminders pop up on this phone',
-    off: 'Get a pop-up when managers post news or reminders',
+    on: 'On for everyone — news, reminders & chats pop up on this phone',
+    off: 'Notifications are on by default — tap Turn on once so your phone allows pop-ups for news, reminders & chats',
     blocked: 'Blocked in phone settings — allow notifications for this app to turn them on',
     'needs-install': 'On iPhone: first Save as an app (Share → Add to Home Screen), then open the app and turn this on',
     unsupported: 'Not supported on this device/browser',
@@ -634,7 +652,7 @@ async function logout() {
   token = ''; S = null; localStorage.removeItem('az5004_token');
   location.reload();
 }
-function go(t) { tab = t; if (t === 'more') refreshPushState().then(() => { if (tab === 'more') render(); }); if (t !== 'more') moreSection = null; render(); window.scrollTo(0,0); }
+function go(t) { tab = t; if (t === 'more') refreshPushState().then(autoEnablePush).then(() => { if (tab === 'more') render(); }); if (t !== 'more') moreSection = null; render(); window.scrollTo(0,0); }
 function goMore(section) { tab = 'more'; moreSection = section; render(); window.scrollTo(0,0); }
 // ---------- render ----------
 let smNoticeShown = false;
@@ -659,7 +677,9 @@ function render() {
   maybeSmNotice();
   $('meChip').innerHTML = '<span class="polo-dot ' + (isMgr() ? 'polo-grey' : 'polo-red') + '"></span>' + esc(me().name);
   document.querySelectorAll('#bottomNav button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  $('chatBar').classList.toggle('hidden', tab !== 'chat' || !chatThread);
+  const chatBtn = document.querySelector('#bottomNav button[data-tab="chat"]');
+  if (chatBtn) { const n = totalUnreadChats(); chatBtn.innerHTML = '<span class="ic">💬</span>Chat' + (n ? ' <span style="background:#e01e26;color:#fff;border-radius:999px;padding:0 6px;font-size:11px;font-weight:800">' + n + '</span>' : ''); }
+  $('chatBar').classList.toggle('hidden', tab !== 'chat' || !chatThread || chatThread === 'system');
   const v = $('appView');
   if (tab === 'home') v.innerHTML = viewHome();
   else if (tab === 'planos') v.innerHTML = viewPlanos();
@@ -858,24 +878,60 @@ function threadMessages(uid) {
     (m.fromId === me().id && (m.toIds || []).includes(uid)) ||
     (uid === 'system' && m.fromId === 'system'));
 }
-function openThread(t) { chatThread = t; render(); window.scrollTo(0, document.body.scrollHeight); }
+function seenTs(t) { const cs = me().chatSeen || {}; return cs[t] || cs.__init || 0; }
+function unreadCount(t) {
+  const since = seenTs(t);
+  if (t === 'team') return S.chat.filter(m => m.userId !== me().id && m.ts > since).length;
+  return (S.dms || []).filter(m => m.fromId === t && (m.toIds || []).includes(me().id) && m.ts > since).length;
+}
+function totalUnreadChats() {
+  let n = unreadCount('team') > 0 ? 1 : 0;
+  if (unreadCount('system') > 0) n++;
+  S.users.forEach(u => { if (u.id !== me().id && unreadCount(u.id) > 0) n++; });
+  return n;
+}
+const unreadDot = t => unreadCount(t) > 0 ? ' <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:#e01e26;vertical-align:middle"></span>' : '';
+function openThread(t) {
+  chatThread = t;
+  if (t) {
+    me().chatSeen = me().chatSeen || {}; me().chatSeen[t] = Date.now();
+    api('/api/chat/seen', { thread: t }).catch(() => {});
+  }
+  render(); window.scrollTo(0, document.body.scrollHeight);
+}
+function privateReminderForm() {
+  openSheet(`<h2>📌 Private reminder</h2>
+    <p class="muted small">Pick who gets it — only they see it, in their private chat with you.</p>
+    ${S.users.filter(u => u.id !== me().id).map(u => `<label class="row" style="gap:8px;margin:8px 0"><input type="checkbox" class="prUser" value="${u.id}" style="width:20px;height:20px"> ${esc(u.name)}</label>`).join('')}
+    <label>Reminder</label><textarea id="prText" rows="3" maxlength="1000" placeholder="What do they need to do?"></textarea>
+    <button class="btn" style="width:100%;margin-top:12px" onclick="sendPrivateReminder()">Send private reminder</button>`);
+}
+async function sendPrivateReminder() {
+  const toIds = [...document.querySelectorAll('.prUser:checked')].map(x => x.value);
+  const text = $('prText').value.trim();
+  if (!toIds.length) return toast('⚠️ Pick at least one person');
+  if (!text) return toast('⚠️ Write the reminder first');
+  closeSheet();
+  await act('/api/dm/send', { toIds, text, kind: 'reminder' }, '📌 Private reminder sent');
+}
 function viewChat() {
   if (!chatThread) {
     const lastTeam = S.chat[S.chat.length - 1];
     let html = `<h2 style="font-size:21px">💬 Chats</h2>
+      ${isSM() ? `<button class="btn" style="width:100%;margin-bottom:12px" onclick="privateReminderForm()">📌 Private reminder to specific people</button>` : ''}
       <div class="card" style="cursor:pointer" onclick="openThread('team')">
-        <div class="row"><b class="sp">👥 Team 5004</b><span class="badge">Everyone</span></div>
+        <div class="row"><b class="sp">👥 Team 5004${unreadDot('team')}</b><span class="badge">Everyone</span></div>
         <div class="muted small" style="margin-top:4px">${lastTeam ? esc(lastTeam.name) + ': ' + esc(lastTeam.text.slice(0, 60)) : 'Group chat — everyone is in automatically'}</div>
       </div>`;
     const sys = threadMessages('system');
     if (sys.length) html += `<div class="card" style="cursor:pointer" onclick="openThread('system')">
-        <div class="row"><b class="sp">⚙️ Store 5004 Team Hub</b></div>
+        <div class="row"><b class="sp">⚙️ Store 5004 Team Hub${unreadDot('system')}</b></div>
         <div class="muted small" style="margin-top:4px">${esc(sys[sys.length-1].text.slice(0, 60))}</div></div>`;
     html += S.users.filter(u => u.id !== me().id).map(u => {
       const msgs = threadMessages(u.id);
       const last = msgs[msgs.length - 1];
       return `<div class="card" style="cursor:pointer" onclick="openThread('${u.id}')">
-        <div class="row"><b class="sp"><span class="polo-dot ${u.role==='manager'?'polo-grey':'polo-red'}"></span>${esc(u.name)}</b>${poloBadge(u)}</div>
+        <div class="row"><b class="sp"><span class="polo-dot ${u.role==='manager'?'polo-grey':'polo-red'}"></span>${esc(u.name)}${unreadDot(u.id)}</b>${poloBadge(u)}</div>
         <div class="muted small" style="margin-top:4px">${last ? (last.kind==='reminder' ? '📌 ' : '') + esc(last.text.slice(0, 60)) : 'Tap to message privately'}</div>
       </div>`;
     }).join('');
@@ -895,6 +951,7 @@ function viewChat() {
   return `<div class="row" style="margin-bottom:10px">
       <button class="btn grey small-btn" onclick="openThread(null)">← Chats</button>
       <b class="sp" style="font-size:19px">${esc(other.name)}</b>${other.id ? poloBadge(other) : ''}</div>
+    ${chatThread === 'system' ? `<div class="muted small" style="margin-bottom:10px">App messages only — this chat can't receive replies.</div>` : ''}
     ${isSM() && chatThread !== 'system' ? `<label class="row" style="gap:8px;margin-bottom:10px"><input type="checkbox" id="dmReminder" style="width:20px;height:20px"> 📌 Send as private reminder</label>` : ''}
     <div id="chatBox">` + (msgs.length ? msgs.map(m => {
       const done = (m.doneBy || []).includes(me().id);
@@ -1236,7 +1293,7 @@ async function saveChallenge(idv) {
 // ---------- init & live refresh ----------
 (async function init() {
   renderInstallHints();
-  refreshPushState();
+  refreshPushState().then(autoEnablePush);
   translateDOM(document.body);
   if ('serviceWorker' in navigator) { try { await navigator.serviceWorker.register('/sw.js'); } catch {} }
   if (token) {

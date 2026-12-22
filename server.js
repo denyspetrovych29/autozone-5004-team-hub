@@ -20,7 +20,7 @@ const REDIS_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/+$/, '')
 const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const USE_REDIS = !!(REDIS_URL && REDIS_TOKEN);
 const REDIS_KEY = 'az5004:state';
-const APP_VERSION = '2026.12.21-13';
+const APP_VERSION = '2026.12.21-15';
 const DAY = 24 * 3600 * 1000;
 
 const WITT_TYPES = ['Oil', 'Battery', 'Wipers', 'Air filter', 'Bulbs', 'Other'];
@@ -180,7 +180,12 @@ function sendPush(sub, title, body) {
   });
 }
 // Notify everyone except the person who posted. Dead subscriptions are pruned.
+function notifOn(userId) {
+  const u = state.users.find(x => x.id === userId);
+  return !u || u.notif !== false;
+}
 function notifyUser(userId, title, body) {
+  if (!notifOn(userId)) return;
   const subs = (state.pushSubs || []).filter(s => s.userId === userId);
   subs.forEach(async sub => {
     const status = await sendPush(sub, title, body).catch(() => 0);
@@ -191,7 +196,7 @@ function notifyUser(userId, title, body) {
   });
 }
 function notifyAll(exceptUserId, title, body) {
-  const subs = (state.pushSubs || []).filter(s => s.userId !== exceptUserId);
+  const subs = (state.pushSubs || []).filter(s => s.userId !== exceptUserId && notifOn(s.userId));
   if (!subs.length) return;
   Promise.all(subs.map(async sub => {
     const status = await sendPush(sub, title, body);
@@ -207,6 +212,10 @@ function notifyAll(exceptUserId, title, body) {
 // Add an entry here with each release; it shows in the News tab automatically.
 // RULE (Denys): only useful new features — never corrections/fixes/renames.
 const CHANGELOG = [
+  { version: '2026.12.21-15', date: 'Dec 21, 2026', title: '🔔 Notifications for chats too',
+    body: 'Notifications are on for everyone by default — news, reminders, Team 5004 group and private messages. Turn them off or back on in More → Notifications. First time, tap Turn on there so your phone allows pop-ups.' },
+  { version: '2026.12.21-14', date: 'Dec 21, 2026', title: '💬 Unread chat dots',
+    body: 'Chats with new messages now show a red dot, and the Chat tab shows how many chats have something new. Aaron can also send a private reminder to several people at once from the Chats list.' },
   { version: '2026.12.21-12', date: 'Dec 21, 2026', title: '💬 Chats like Instagram',
     body: 'The Chat tab is now a list of chats: Team 5004 group (everyone is in automatically) plus a private chat with each person. Tap a name to open your thread.' },
   { version: '2026.12.21-7', date: 'Dec 21, 2026', title: '🗂️ 82 more planograms added',
@@ -370,7 +379,7 @@ function publicUser(u) {
     witt: u.witt || [], points: u.points || 0,
     changes: (state.activity || []).filter(a => a.userId === u.id).length,
     reminderDone: u.reminderDone || [], storeManager: isStoreManager(u),
-    smNoticeSeen: !!u.smNoticeSeen,
+    smNoticeSeen: !!u.smNoticeSeen, notif: u.notif !== false,
   };
 }
 function logChange(user, action, detail) {
@@ -401,7 +410,7 @@ const clean = (s, max) => String(s || '').trim().slice(0, max || 500);
 function fullState(me) {
   return {
     version: APP_VERSION,
-    me: publicUser(me),
+    me: { ...publicUser(me), chatSeen: me.chatSeen || {} },
     users: state.users.map(publicUser),
     planograms: state.planograms,
     news: [...state.news].sort((a, b) => (b.pinned - a.pinned) || (b.ts - a.ts)),
@@ -438,7 +447,7 @@ async function api(req, res, url) {
       role = 'manager';
     }
     const salt = crypto.randomBytes(8).toString('hex');
-    const user = { id: id(), name, username, salt, passHash: hashPass(pass, salt), role, createdAt: now(), witt: [], points: 0, reminderDone: [] };
+    const user = { id: id(), name, username, salt, passHash: hashPass(pass, salt), role, createdAt: now(), witt: [], points: 0, reminderDone: [], chatSeen: { __init: now() } };
     state.users.push(user);
     setupStoreManager();
     const token = crypto.randomBytes(24).toString('hex');
@@ -626,6 +635,7 @@ async function api(req, res, url) {
       if (!text) return send(res, 400, { error: 'Write a message first.' });
       state.chat.push({ id: id(), userId: me.id, name: me.name, role: me.role, text, ts: now() });
       if (state.chat.length > 1000) state.chat = state.chat.slice(-1000);
+      notifyAll(me.id, '👥 Team 5004 · ' + me.name, text.slice(0, 140));
       return done();
     }
     // ----- direct messages (store manager to chosen people) -----
@@ -649,6 +659,15 @@ async function api(req, res, url) {
       m.doneBy = m.doneBy || [];
       const i = m.doneBy.indexOf(me.id);
       if (i >= 0) m.doneBy.splice(i, 1); else m.doneBy.push(me.id);
+      return done();
+    }
+    case '/api/chat/seen': {
+      const thread = clean(b.thread, 60);
+      if (thread) { me.chatSeen = me.chatSeen || {}; me.chatSeen[thread] = now(); }
+      return done();
+    }
+    case '/api/notif/toggle': {
+      me.notif = b.on !== false;
       return done();
     }
     case '/api/sm-notice/seen': {
@@ -736,6 +755,7 @@ loadState().then(() => {
     state.pinsReset20261221 = true; saveState(); console.log('Pins reset for new map');
   }
   removeProposedPins();
+  state.users.forEach(u => { if (!u.chatSeen) u.chatSeen = { __init: now() }; });
   setupStoreManager();
   correctStoreManagerSetup();
   migrateWording();
